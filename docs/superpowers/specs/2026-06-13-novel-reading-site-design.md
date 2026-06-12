@@ -25,7 +25,7 @@
 - **后端**：Node.js + Fastify，单进程，同时伺服 API 与前端静态资源
 - **数据**：书库即文件系统；SQLite（better-sqlite3）存阅读进度、统计、会话、搜索索引
 - **前端**：Vite 构建的轻量 SPA（无重框架依赖，按 frontend-design 风格定制）
-- **markdown 渲染**：marked（或同级轻量库），服务端或客户端渲染均可，以实现简单为准
+- **markdown 渲染**：marked，客户端渲染（API 返回原始 markdown 文本，前端渲染为 HTML）
 - **PDF 渲染**：pdf.js
 - **部署**：Docker 单容器 + docker-compose，挂载 library 与 data 卷
 - **资源预算**：常驻内存 <100MB
