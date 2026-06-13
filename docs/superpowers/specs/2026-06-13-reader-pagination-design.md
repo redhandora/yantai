@@ -17,7 +17,7 @@
 ## 已确认的决策
 
 - 两种模式都留，**默认翻页**；设置面板加「翻页/滚动」开关。
-- 翻页动效默认 **slide**，可选 slide/cover/fade/none。
+- 翻页动效默认 **slide**，可选 slide/fade/none（`cover` 需双层渲染、性价比低，本期不做）。
 - 翻书音效默认关。
 
 ## 设置模型新增
@@ -26,11 +26,11 @@
 
 ```js
 mode: 'paginated',   // 'paginated' | 'scroll'
-pageAnim: 'slide',   // 'slide' | 'cover' | 'fade' | 'none'
+pageAnim: 'slide',   // 'slide' | 'fade' | 'none'
 pageSound: false,    // 翻书音效
 ```
 
-`migrate` 增加白名单校验：`mode∈{paginated,scroll}` 否则 'paginated'；`pageAnim∈{slide,cover,fade,none}` 否则 'slide'；`pageSound` 强制布尔（`=== true`）。`applySettings` 不必为这三键写 CSS 变量（reader.js 直接读 `getSettings()`），但 `pageAnim` 可写 `data-page-anim` 到根便于 CSS 选择动效曲线。迁移测试：旧设置无这三键时补默认；非法值回退。
+`migrate` 增加白名单校验：`mode∈{paginated,scroll}` 否则 'paginated'；`pageAnim∈{slide,fade,none}` 否则 'slide'；`pageSound` 强制布尔（`=== true`）。`applySettings` 不必为这三键写 CSS 变量（reader.js 直接读 `getSettings()`），但 `pageAnim` 可写 `data-page-anim` 到根便于 CSS 选择动效曲线。迁移测试：旧设置无这三键时补默认；非法值回退。
 
 ## 模块边界
 
@@ -93,9 +93,9 @@ pageSound: false,    // 翻书音效
 ## CSS（styles.css 新增）
 
 - `.pager-viewport`：`position:relative; overflow:hidden; height:100dvh;`（占满屏幕；文字上下左右留白由内层内边距提供，`pageWidth = viewport.clientWidth`、列高 = `viewport.clientHeight`，内边距吃进文本区）。
-- `.pager-track`：`will-change:transform`（仅翻页时加）；过渡时长按 pageAnim：slide/cover 220ms、fade 用 opacity 过渡、none 无过渡。
+- `.pager-track`：`will-change:transform`；按 pageAnim：slide 用 transform 220ms 过渡、fade 用 opacity 过渡、none 无过渡。
 - 分页正文：`.pager-content`（即多栏容器）每页内边距、首行缩进/段落变体复用 `[data-paragraph]` 规则、字号/行距/字间距复用现有变量。
-- `cover` 动效：新页带阴影滑入盖旧页（用两层或 box-shadow 近似）。`fade`：翻页时旧页淡出新页淡入。
+- `slide`：track 平移带 transform 过渡。`fade`：translate 瞬时、靠 track opacity 淡出淡入（reader.js 翻页时切 opacity）。`none`：无过渡瞬时。
 - 底部页码指示 `.pager-foot`（第 X / Y 页）。
 
 ## 错误处理
@@ -113,7 +113,7 @@ pageSound: false,    // 翻书音效
   - `nearestPageForFraction`：fraction 命中 anchor、落在两 anchor 间取前者、小于首个 → 0、空 anchors → 0。
 - **`settings.js` 迁移**：增三键的默认补齐与非法值回退（扩充现有 settings.test.js）。
 - DOM 驱动的 createPager / 手势 / 重排：真机冒烟（jsdom 无布局，不强测）。
-- 真机验证清单：手机横滑+点击翻页、电脑方向键、改字号即时重排且不丢位置、翻页/滚动切换保位、章节边界过渡、四种动效、音效开关、5 主题在分页下正常、剩余时间与页码正确。
+- 真机验证清单：手机横滑+点击翻页、电脑方向键、改字号即时重排且不丢位置、翻页/滚动切换保位、章节边界过渡、三种动效、音效开关、5 主题在分页下正常、剩余时间与页码正确。
 - 后端 44 + 既有前端测试保持绿。
 
 ## 部署
