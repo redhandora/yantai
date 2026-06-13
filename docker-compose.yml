@@ -1,0 +1,14 @@
+services:
+  yantai:
+    build: ./app
+    container_name: yantai
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    environment:
+      NOVEL_PASSWORD: ${NOVEL_PASSWORD:?请在 .env 中设置 NOVEL_PASSWORD}
+      LIBRARY_DIR: /library
+      DATA_DIR: /data
+    volumes:
+      - ./library:/library
+      - ./data:/data
