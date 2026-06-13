@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { registerAuth } from './auth.js'
 import { booksRoutes } from './routes/books.js'
 import { progressRoutes } from './routes/progress.js'
+import { searchRoutes } from './routes/search.js'
 
 const WEB_DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', 'dist')
 
@@ -25,6 +26,7 @@ export async function buildApp({ config, db, library }) {
   app.get('/api/health', () => ({ ok: true }))
   booksRoutes(app, { library, db })
   progressRoutes(app, { db, library })
+  searchRoutes(app, { db })
 
   if (fs.existsSync(WEB_DIST)) {
     await app.register(fastifyStatic, { root: WEB_DIST })
