@@ -16,4 +16,9 @@ const library = createLibrary(config.libraryDir, { onChange: (books) => rebuildI
 library.books() // 启动即扫描并建索引
 
 const app = await buildApp({ config, db, library })
-await app.listen({ port: config.port, host: config.host })
+try {
+  await app.listen({ port: config.port, host: config.host })
+} catch (err) {
+  console.error(`启动失败（端口 ${config.port} 是否被占用？）：${err.message}`)
+  process.exit(1)
+}

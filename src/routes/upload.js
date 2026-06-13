@@ -29,7 +29,12 @@ export function uploadRoutes(app, { library }) {
 
     fs.mkdirSync(destDir, { recursive: true })
     const destFile = path.join(destDir, filename)
-    await pipeline(part.file, fs.createWriteStream(destFile))
+    try {
+      await pipeline(part.file, fs.createWriteStream(destFile))
+    } catch (err) {
+      try { fs.unlinkSync(destFile) } catch {}
+      throw err
+    }
     if (part.file.truncated) {
       fs.unlinkSync(destFile)
       return reply.code(413).send({ error: '文件超过 100MB 限制' })

@@ -54,3 +54,24 @@ describe('GET /api/search', () => {
     expect(res.json().results).toEqual([])
   })
 })
+
+describe('GET /api/search — LIKE 摘要省略号边界', () => {
+  it('匹配位置在内容末尾时摘要不以省略号结尾', async () => {
+    const TAIL_BOOKS = {
+      尾部书: {
+        '第001章_尾.md': '# 第 001 章 尾\n\n最后出现的是阿绛',
+      },
+    }
+    const ctx = await makeApp({ books: TAIL_BOOKS })
+    const { cookie } = await login(ctx.app)
+    const res = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/search?q=' + encodeURIComponent('阿绛'),
+      headers: { cookie },
+    })
+    expect(res.statusCode).toBe(200)
+    const { results } = res.json()
+    expect(results.length).toBeGreaterThan(0)
+    expect(results[0].excerpt.endsWith('…')).toBe(false)
+  })
+})
