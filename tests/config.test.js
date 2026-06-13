@@ -22,5 +22,7 @@ describe('loadConfig', () => {
 
   it('PORT 非法时报错', () => {
     expect(() => loadConfig({ NOVEL_PASSWORD: 'pw', PORT: 'abc' })).toThrow(/PORT/)
+    expect(() => loadConfig({ NOVEL_PASSWORD: 'pw', PORT: '65536' })).toThrow(/PORT/)
+    expect(() => loadConfig({ NOVEL_PASSWORD: 'pw', PORT: '0' })).toThrow(/PORT/)
   })
 })

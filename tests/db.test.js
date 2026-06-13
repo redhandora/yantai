@@ -26,6 +26,6 @@ describe('openDb', () => {
     const db = openDb(':memory:')
     db.prepare("INSERT INTO progress(book_id) VALUES ('md:x')").run()
     const row = db.prepare("SELECT updated_at FROM progress WHERE book_id = 'md:x'").get()
-    expect(row.updated_at).toBeGreaterThan(0)
+    expect(row.updated_at).toBeGreaterThan(1_000_000_000_000)
   })
 })
