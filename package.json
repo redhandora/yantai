@@ -9,7 +9,8 @@
   "scripts": {
     "test": "vitest",
     "dev": "node src/index.js",
-    "build": "vite build"
+    "build": "vite build --config web/vite.config.js",
+    "web": "vite --config web/vite.config.js"
   },
   "keywords": [],
   "author": "",

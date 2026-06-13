@@ -1,0 +1,134 @@
+/* ===== 设计令牌：宣纸（默认）与墨夜 ===== */
+:root {
+  --bg: #f5efe0;            /* 宣纸底色 */
+  --bg-raised: #faf6ea;     /* 卡片/面板 */
+  --ink: #3a3226;           /* 正文墨色 */
+  --ink-dim: #9a8c70;       /* 次要文字 */
+  --ink-faint: #c9bda4;     /* 分隔线/装饰 */
+  --accent: #c0392b;        /* 朱砂 */
+  --shadow: 0 2px 12px rgba(58, 50, 38, 0.08);
+  --font-serif: 'Songti SC', 'Noto Serif SC', 'SimSun', serif;
+  --font-sans: 'PingFang SC', 'Helvetica Neue', sans-serif;
+  --font-kai: 'Kaiti SC', 'KaiTi', serif;
+  /* 阅读设置变量（settings.js 动态覆盖） */
+  --reader-font-size: 17px;
+  --reader-line-height: 2.05;
+  --reader-font: var(--font-serif);
+  /* 纸张纹理透明度 */
+  --grain-opacity: 0.025;
+}
+[data-theme='dark'] {
+  --bg: #16181d;
+  --bg-raised: #1e2128;
+  --ink: #c8c2b6;
+  --ink-dim: #6b675e;
+  --ink-faint: #3a3d45;
+  --accent: #e8b04b; /* 琥珀 */
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  --grain-opacity: 0.04;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  transition: background 0.3s, color 0.3s;
+  position: relative;
+}
+
+/*
+ * (a) 宣纸纹理：用 SVG feTurbulence 生成纸张颗粒感噪声
+ * 以 body::before 固定覆盖全屏，pointer-events 关闭，z-index 低于内容
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23grain)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 300px 300px;
+}
+
+/* 确保 #app 在纹理层之上 */
+#app {
+  position: relative;
+  z-index: 1;
+}
+
+a { color: inherit; text-decoration: none; }
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid var(--ink-faint);
+  background: var(--bg-raised);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+[data-theme='dark'] button.primary { color: #16181d; }
+input, select {
+  font-family: inherit;
+  background: var(--bg-raised);
+  color: var(--ink);
+  border: 1px solid var(--ink-faint);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+
+/* ===== 登录页 ===== */
+.login-wrap {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+}
+.login-form { display: flex; gap: 8px; }
+.login-error { color: var(--accent); font-size: 14px; min-height: 1.2em; }
+
+/*
+ * (b) 印章风格品牌标志：竖排文字，朱砂色边框+文字，圆角方框，轻微旋转
+ * 模拟传统毛笔印章（朱文印）视觉效果
+ */
+.login-brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  color: var(--accent);
+  border: 2.5px solid var(--accent);
+  border-radius: 8px;
+  padding: 18px 12px;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  transform: rotate(-2deg);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 2px 16px color-mix(in srgb, var(--accent) 15%, transparent);
+  user-select: none;
+  position: relative;
+}
+
+/* 印章老化效果：轻微的内层双边框 */
+.login-brand::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 5px;
+  pointer-events: none;
+}
