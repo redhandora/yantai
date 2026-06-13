@@ -27,11 +27,12 @@ async function fetchChapter(bookId, idx) {
   return chapterCache.get(key)
 }
 
-export async function renderReader(root, bookId, idxStr) {
+export async function renderReader(root, bookId, idxStr, isStale = () => false) {
   const idx = Number(idxStr)
   let book
   try {
     book = await api(`/api/books/${encodeURIComponent(bookId)}`)
+    if (isStale()) return
   } catch (e) {
     renderError(root, e.message)
     return
@@ -40,6 +41,7 @@ export async function renderReader(root, bookId, idxStr) {
   let chapter
   try {
     chapter = await fetchChapter(bookId, idx)
+    if (isStale()) return
   } catch (e) {
     renderError(root, e.message)
     return
@@ -61,7 +63,7 @@ export async function renderReader(root, bookId, idxStr) {
         <div class="reader-book-label">${esc(book.title)}</div>
         <h1 class="reader-title">${esc(chapter.title)}</h1>
         <div class="reader-rule"></div>
-        <div class="reader-content" id="reader-content">${marked.parse(chapter.content.replace(/^#\s.+$/m, ''))}</div>
+        <div class="reader-content" id="reader-content">${marked.parse(chapter.content.replace(/^#\s.+$/m, '')) /* 正文是用户自己的 markdown，按设计不做 HTML 消毒 */}</div>
         <nav class="reader-foot">
           ${idx > 0 ? `<a href="#/read/${encodeURIComponent(bookId)}/${idx - 1}">上一章</a>` : '<span></span>'}
           <span class="reader-foot-pos">${idx + 1} / ${chapter.total}</span>
@@ -178,6 +180,8 @@ export async function renderReader(root, bookId, idxStr) {
   } else {
     window.scrollTo(0, 0)
   }
+
+  if (isStale()) { return }
 
   // 进度上报：滚动后 5 秒节流
   let lastSent = ''

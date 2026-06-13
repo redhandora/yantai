@@ -4,8 +4,9 @@ export function esc(s) {
 
 export function fmtDuration(seconds) {
   if (seconds < 60) return '不足一分钟'
-  const h = Math.floor(seconds / 3600)
-  const m = Math.round((seconds % 3600) / 60)
+  const totalMin = Math.round(seconds / 60)
+  const h = Math.floor(totalMin / 60)
+  const m = totalMin % 60
   if (!h) return `${m} 分钟`
   return m ? `${h} 小时 ${m} 分` : `${h} 小时`
 }

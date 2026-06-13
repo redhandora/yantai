@@ -290,6 +290,7 @@ input, select {
   width: min(320px, 84vw);
   overflow-y: auto;
   padding: 20px;
+  padding-top: calc(20px + env(safe-area-inset-top));
   border-right: 1px solid var(--ink-faint);
 }
 .reader-toc h3 { margin: 0 0 12px; letter-spacing: 0.2em; }
@@ -304,7 +305,7 @@ input, select {
 .reader-toc li a.broken { color: var(--ink-faint); }
 .reader-settings {
   left: 50%;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(420px, 92vw);
   border: 1px solid var(--ink-faint);

@@ -27,7 +27,7 @@ async function route() {
     const m = hash.match(re)
     if (m) {
       try {
-        await fn(root, ...m.slice(1, 3).filter((x) => x !== undefined).map(decodeURIComponent))
+        await fn(root, ...m.slice(1, 3).filter((x) => x !== undefined).map(decodeURIComponent), () => gen !== generation)
       } catch (e) {
         if (gen !== generation) return
         if (e.message !== '未登录') {
