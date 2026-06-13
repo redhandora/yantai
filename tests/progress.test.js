@@ -57,4 +57,38 @@ describe('阅读设置', () => {
     const got = await app.inject({ method: 'GET', url: '/api/settings', headers: h })
     expect(got.json()).toEqual({ fontSize: 18, theme: 'dark' })
   })
+
+  it('设置存储损坏时返回空对象而不是 500', async () => {
+    const { app, db, h } = await (async () => {
+      const ctx = await makeApp({ books: BOOKS })
+      const { cookie } = await login(ctx.app)
+      ctx.h = { cookie }
+      return ctx
+    })()
+    db.prepare("INSERT INTO settings(key, value) VALUES ('reader', 'not-json{')").run()
+    const res = await app.inject({ method: 'GET', url: '/api/settings', headers: h })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({})
+  })
+
+  it('PUT 数组时返回 400', async () => {
+    const { app, h } = await authedApp()
+    const res = await app.inject({ method: 'PUT', url: '/api/settings', headers: h, payload: [1, 2, 3] })
+    expect(res.statusCode).toBe(400)
+  })
+})
+
+describe('进度 clamp', () => {
+  it('PUT percent 999 / position 5 后 GET 返回 percent 1 / position 1', async () => {
+    const { app, h } = await authedApp()
+    const put = await app.inject({
+      method: 'PUT',
+      url: '/api/progress',
+      headers: h,
+      payload: { bookId: 'md:书', chapter: 0, position: 5, percent: 999 },
+    })
+    expect(put.statusCode).toBe(200)
+    const get = await app.inject({ method: 'GET', url: `/api/progress/${encodeURIComponent('md:书')}`, headers: h })
+    expect(get.json()).toMatchObject({ percent: 1, position: 1 })
+  })
 })

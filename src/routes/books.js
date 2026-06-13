@@ -47,7 +47,9 @@ export function booksRoutes(app, { library, db }) {
   app.get('/api/books/:id/file', (req, reply) => {
     const b = library.get(req.params.id)
     if (!b || b.type !== 'pdf') return reply.code(404).send({ error: '书不存在' })
+    const filePath = path.join(library.dir, 'pdf', b.file)
+    if (!fs.existsSync(filePath)) return reply.code(404).send({ error: '文件不存在' })
     reply.type('application/pdf')
-    return reply.send(fs.createReadStream(path.join(library.dir, 'pdf', b.file)))
+    return reply.send(fs.createReadStream(filePath))
   })
 }

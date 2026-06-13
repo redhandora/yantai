@@ -6,6 +6,7 @@ export function progressRoutes(app, { db, library }) {
       chapter = @chapter, position = @position, percent = @percent, updated_at = @updatedAt
   `)
   const getProgress = db.prepare('SELECT * FROM progress WHERE book_id = ?')
+  const allProgress = db.prepare('SELECT * FROM progress')
   const addTime = db.prepare(`
     INSERT INTO reading_time(book_id, seconds) VALUES (?, ?)
     ON CONFLICT(book_id) DO UPDATE SET seconds = seconds + excluded.seconds
@@ -23,8 +24,8 @@ export function progressRoutes(app, { db, library }) {
     upsertProgress.run({
       bookId,
       chapter: Number(chapter) || 0,
-      position: Number(position) || 0,
-      percent: Number(percent) || 0,
+      position: Math.max(0, Math.min(1, Number(position) || 0)),
+      percent: Math.max(0, Math.min(1, Number(percent) || 0)),
       updatedAt: Date.now(),
     })
     return { ok: true }
@@ -46,16 +47,14 @@ export function progressRoutes(app, { db, library }) {
 
   app.get('/api/stats', () => {
     const time = Object.fromEntries(allTime.all().map((r) => [r.book_id, r.seconds]))
-    const books = library.books().map((b) => {
-      const p = getProgress.get(b.id)
-      return {
-        id: b.id,
-        title: b.title,
-        wordCount: b.wordCount ?? 0,
-        seconds: time[b.id] ?? 0,
-        percent: p?.percent ?? 0,
-      }
-    })
+    const prog = Object.fromEntries(allProgress.all().map((r) => [r.book_id, r]))
+    const books = library.books().map((b) => ({
+      id: b.id,
+      title: b.title,
+      wordCount: b.wordCount ?? 0,
+      seconds: time[b.id] ?? 0,
+      percent: prog[b.id]?.percent ?? 0,
+    }))
     return {
       books,
       totalWordCount: books.reduce((s, b) => s + b.wordCount, 0),
@@ -63,10 +62,20 @@ export function progressRoutes(app, { db, library }) {
     }
   })
 
-  app.get('/api/settings', () => JSON.parse(getSetting.get()?.value ?? '{}'))
+  app.get('/api/settings', () => {
+    try {
+      return JSON.parse(getSetting.get()?.value ?? '{}')
+    } catch {
+      return {}
+    }
+  })
 
-  app.put('/api/settings', (req) => {
-    putSetting.run(JSON.stringify(req.body ?? {}))
+  app.put('/api/settings', (req, reply) => {
+    const body = req.body
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return reply.code(400).send({ error: '设置必须为 JSON 对象' })
+    }
+    putSetting.run(JSON.stringify(body))
     return { ok: true }
   })
 }
