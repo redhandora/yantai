@@ -1,7 +1,19 @@
 import { marked } from 'marked'
 import { api } from '../api.js'
 import { getSettings, applySettings, saveSettings } from '../settings.js'
+import { estimateMinutes, updateCpm, loadCpm, saveCpm } from '../reading-time.js'
 import { esc } from '../utils.js'
+
+// 预设：只改它列出的键
+const PRESETS = {
+  纸书: { font: 'serif', paragraph: 'indent', lineHeight: 1.75, letterSpacing: 0.02 },
+  现代: { font: 'sans', paragraph: 'spaced', lineHeight: 1.7, letterSpacing: 0 },
+  大字: { fontScale: 3, lineHeight: 1.95, paragraph: 'indent' },
+}
+const THEME_LABELS = [
+  ['paper', '宣纸'], ['sepia', '米黄'], ['green', '护眼绿'],
+  ['dark', '墨夜'], ['oled', '纯黑'], ['auto', '跟随系统'],
+]
 
 const chapterCache = new Map() // `${bookId}:${idx}` -> chapter data
 
@@ -50,9 +62,13 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
   const s = getSettings()
   root.innerHTML = `
     <div class="reader">
+      <div class="reader-progress" id="reader-progress"></div>
+      <div class="reader-fade reader-fade-top"></div>
+      <div class="reader-fade reader-fade-bottom"></div>
       <header class="reader-bar reader-bar-top" id="reader-bar-top" hidden>
         <a href="#/" class="reader-back">书架</a>
         <span class="reader-bar-title">${esc(book.title)}</span>
+        <span class="reader-bar-eta" id="reader-eta"></span>
         <span>
           <button id="btn-toc">目录</button>
           <button id="btn-settings">设置</button>
@@ -81,11 +97,29 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
       </aside>
 
       <aside class="reader-settings" id="settings-panel" hidden>
-        <div class="set-row"><span>字号</span>
-          <span><button data-set="fontSize" data-delta="-1">小</button><b id="v-fontsize">${s.fontSize}</b><button data-set="fontSize" data-delta="1">大</button></span>
+        <div class="set-group-label">预设</div>
+        <div class="set-presets">
+          ${Object.keys(PRESETS).map((k) => `<button data-preset="${k}">${k}</button>`).join('')}
+        </div>
+        <div class="set-group-label">字号</div>
+        <div class="set-row"><span>大小</span>
+          <span><button data-set="fontScale" data-delta="-1">小</button><b id="v-fontscale">${s.fontScale}</b><button data-set="fontScale" data-delta="1">大</button></span>
         </div>
         <div class="set-row"><span>行距</span>
-          <span><button data-set="lineHeight" data-delta="-0.15">紧</button><b id="v-lineheight">${s.lineHeight.toFixed(2)}</b><button data-set="lineHeight" data-delta="0.15">松</button></span>
+          <span><button data-set="lineHeight" data-delta="-0.05">紧</button><b id="v-lineheight">${s.lineHeight.toFixed(2)}</b><button data-set="lineHeight" data-delta="0.05">松</button></span>
+        </div>
+        <div class="set-row"><span>字间距</span>
+          <span>
+            <button data-ls="0" class="${s.letterSpacing === 0 ? 'on' : ''}">无</button>
+            <button data-ls="0.02" class="${s.letterSpacing === 0.02 ? 'on' : ''}">标准</button>
+            <button data-ls="0.05" class="${s.letterSpacing === 0.05 ? 'on' : ''}">宽</button>
+          </span>
+        </div>
+        <div class="set-row"><span>段落</span>
+          <span>
+            <button data-para="indent" class="${s.paragraph === 'indent' ? 'on' : ''}">缩进</button>
+            <button data-para="spaced" class="${s.paragraph === 'spaced' ? 'on' : ''}">段距</button>
+          </span>
         </div>
         <div class="set-row"><span>字体</span>
           <span>
@@ -94,10 +128,15 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
             <button data-font="kai" class="${s.font === 'kai' ? 'on' : ''}">楷</button>
           </span>
         </div>
-        <div class="set-row"><span>主题</span>
+        <div class="set-group-label">主题</div>
+        <div class="set-themes">
+          ${THEME_LABELS.map(([v, label]) => `<button data-theme-pick="${v}" class="${s.theme === v ? 'on' : ''}">${label}</button>`).join('')}
+        </div>
+        <div class="set-row"><span>夜间暖色</span>
           <span>
-            <button data-theme-pick="paper" class="${s.theme !== 'dark' ? 'on' : ''}">宣纸</button>
-            <button data-theme-pick="dark" class="${s.theme === 'dark' ? 'on' : ''}">墨夜</button>
+            <button data-warmth="0" class="${s.warmth === 0 ? 'on' : ''}">关</button>
+            <button data-warmth="1" class="${s.warmth === 1 ? 'on' : ''}">弱</button>
+            <button data-warmth="2" class="${s.warmth === 2 ? 'on' : ''}">强</button>
           </span>
         </div>
       </aside>
@@ -147,27 +186,41 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
   })
 
   // 设置面板交互
+  function refreshPanelActive() {
+    const cur = getSettings()
+    document.getElementById('v-fontscale').textContent = cur.fontScale
+    document.getElementById('v-lineheight').textContent = cur.lineHeight.toFixed(2)
+    panel.querySelectorAll('[data-ls]').forEach((b) => b.classList.toggle('on', Number(b.dataset.ls) === cur.letterSpacing))
+    panel.querySelectorAll('[data-para]').forEach((b) => b.classList.toggle('on', b.dataset.para === cur.paragraph))
+    panel.querySelectorAll('[data-font]').forEach((b) => b.classList.toggle('on', b.dataset.font === cur.font))
+    panel.querySelectorAll('[data-theme-pick]').forEach((b) => b.classList.toggle('on', b.dataset.themePick === cur.theme))
+    panel.querySelectorAll('[data-warmth]').forEach((b) => b.classList.toggle('on', Number(b.dataset.warmth) === cur.warmth))
+  }
   panel.addEventListener('click', (e) => {
     const btn = e.target.closest('button')
     if (!btn) return
-    if (btn.dataset.set) {
-      const cur = getSettings()
-      const next =
-        btn.dataset.set === 'fontSize'
-          ? Math.max(13, Math.min(26, cur.fontSize + Number(btn.dataset.delta)))
-          : Math.max(1.5, Math.min(2.8, +(cur.lineHeight + Number(btn.dataset.delta)).toFixed(2)))
-      const saved = saveSettings({ [btn.dataset.set]: next })
-      document.getElementById('v-fontsize').textContent = saved.fontSize
-      document.getElementById('v-lineheight').textContent = saved.lineHeight.toFixed(2)
-    }
-    if (btn.dataset.font) {
+    if (btn.dataset.preset) {
+      saveSettings(PRESETS[btn.dataset.preset])
+    } else if (btn.dataset.set === 'fontScale') {
+      const next = Math.max(-3, Math.min(8, getSettings().fontScale + Number(btn.dataset.delta)))
+      saveSettings({ fontScale: next })
+    } else if (btn.dataset.set === 'lineHeight') {
+      const next = Math.max(1.5, Math.min(2.2, +(getSettings().lineHeight + Number(btn.dataset.delta)).toFixed(2)))
+      saveSettings({ lineHeight: next })
+    } else if (btn.dataset.ls !== undefined) {
+      saveSettings({ letterSpacing: Number(btn.dataset.ls) })
+    } else if (btn.dataset.para) {
+      saveSettings({ paragraph: btn.dataset.para })
+    } else if (btn.dataset.font) {
       saveSettings({ font: btn.dataset.font })
-      panel.querySelectorAll('[data-font]').forEach((b) => b.classList.toggle('on', b === btn))
-    }
-    if (btn.dataset.themePick) {
+    } else if (btn.dataset.themePick) {
       saveSettings({ theme: btn.dataset.themePick })
-      panel.querySelectorAll('[data-theme-pick]').forEach((b) => b.classList.toggle('on', b === btn))
+    } else if (btn.dataset.warmth !== undefined) {
+      saveSettings({ warmth: Number(btn.dataset.warmth) })
+    } else {
+      return
     }
+    refreshPanelActive()
   })
 
   // 恢复进度：同章则跳到上次滚动位置，等布局完成后再滚动
@@ -183,12 +236,44 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
 
   if (isStale()) { return }
 
+  // 全书剩余字数：当前章剩余 + 后续各章字数
+  const chapterWords = (book.chapters || []).map((c) => c.wordCount || 0)
+  const curWords = chapterWords[idx] || 0
+  const laterWords = chapterWords.slice(idx + 1).reduce((a, b) => a + b, 0)
+
+  const progressBar = document.getElementById('reader-progress')
+  const etaEl = document.getElementById('reader-eta')
+  const footPos = root.querySelector('.reader-foot-pos')
+  let cpm = loadCpm()
+
+  function curPosition() {
+    const el = document.documentElement
+    const max = el.scrollHeight - el.clientHeight
+    return max > 0 ? Math.min(1, window.scrollY / max) : 1
+  }
+  function updateReadout() {
+    const position = curPosition()
+    if (progressBar) progressBar.style.width = `${(position * 100).toFixed(1)}%`
+    const chapLeft = estimateMinutes(curWords * (1 - position), cpm)
+    const bookLeft = estimateMinutes(curWords * (1 - position) + laterWords, cpm)
+    if (etaEl) etaEl.textContent = `还需 ${chapLeft} 分`
+    if (footPos) footPos.textContent = `${idx + 1}/${chapter.total} · 本章 ${chapLeft} 分 · 全书约 ${bookLeft} 分`
+  }
+
+  // 滚动时用 rAF 节流刷新进度条/ETA
+  let rafPending = false
+  const onScroll = () => {
+    if (rafPending) return
+    rafPending = true
+    requestAnimationFrame(() => { rafPending = false; updateReadout() })
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+  updateReadout()
+
   // 进度上报：滚动后 5 秒节流
   let lastSent = ''
   const sendProgress = () => {
-    const el = document.documentElement
-    const max = el.scrollHeight - el.clientHeight
-    const position = max > 0 ? Math.min(1, window.scrollY / max) : 1
+    const position = curPosition()
     const percent = (idx + position) / chapter.total
     const key = `${idx}:${position.toFixed(3)}`
     if (key === lastSent) return
@@ -197,20 +282,26 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
   }
   const progressTimer = setInterval(sendProgress, 5000)
 
-  // 心跳：页面可见时每 30 秒记 30 秒
+  // 心跳：页面可见时每 30 秒记 30 秒，并用本段滚动字数校准阅读速度
+  let lastCpmPos = curPosition()
   const heartbeatTimer = setInterval(() => {
-    if (!document.hidden) {
-      api('/api/heartbeat', { method: 'POST', body: { bookId, seconds: 30 } }).catch(() => {})
-    }
+    if (document.hidden) return
+    api('/api/heartbeat', { method: 'POST', body: { bookId, seconds: 30 } }).catch(() => {})
+    const pos = curPosition()
+    const chars = Math.max(0, (pos - lastCpmPos)) * curWords
+    lastCpmPos = pos
+    cpm = updateCpm(cpm, chars, 30)
+    saveCpm(cpm)
+    updateReadout()
   }, 30_000)
 
   // 预加载下一章
   if (idx < chapter.total - 1) fetchChapter(bookId, idx + 1).catch(() => {})
 
-  // 离开页面时清理定时器并补发一次进度
   const cleanup = () => {
     clearInterval(progressTimer)
     clearInterval(heartbeatTimer)
+    window.removeEventListener('scroll', onScroll)
     sendProgress()
     window.removeEventListener('hashchange', cleanup)
   }
