@@ -5,10 +5,11 @@ import { createRateLimiter } from '../src/auth.js'
 describe('登录', () => {
   it('密码正确返回会话 cookie', async () => {
     const { app } = await makeApp()
-    const { status, cookie } = await login(app)
-    expect(status).toBe(200)
-    expect(cookie).toMatch(/sid=/)
-    expect(cookie).toMatch(/HttpOnly/i)
+    const res = await app.inject({ method: 'POST', url: '/api/login', payload: { password: TEST_PASSWORD } })
+    expect(res.statusCode).toBe(200)
+    const setCookie = res.headers['set-cookie']
+    expect(setCookie).toMatch(/sid=/)
+    expect(setCookie).toMatch(/HttpOnly/i)
   })
 
   it('密码错误返回 401', async () => {

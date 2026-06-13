@@ -21,6 +21,7 @@ const PUBLIC_API = new Set(['/api/login', '/api/health'])
 export function registerAuth(app, { db, password, limiter = createRateLimiter() }) {
   const insertSession = db.prepare('INSERT INTO sessions(token, created_at) VALUES (?, ?)')
   const findSession = db.prepare('SELECT created_at FROM sessions WHERE token = ?')
+  const purgeExpired = db.prepare('DELETE FROM sessions WHERE created_at < ?')
 
   app.post('/api/login', (req, reply) => {
     if (!limiter(req.ip)) return reply.code(429).send({ error: '尝试过于频繁，请稍后再试' })
@@ -31,6 +32,7 @@ export function registerAuth(app, { db, password, limiter = createRateLimiter() 
     }
     const token = crypto.randomBytes(32).toString('hex')
     insertSession.run(token, Date.now())
+    purgeExpired.run(Date.now() - SESSION_MAX_AGE * 1000)
     reply.setCookie('sid', token, { path: '/', httpOnly: true, sameSite: 'lax', maxAge: SESSION_MAX_AGE })
     return { ok: true }
   })

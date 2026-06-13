@@ -10,7 +10,11 @@ import { registerAuth } from './auth.js'
 const WEB_DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', 'dist')
 
 export async function buildApp({ config, db, library }) {
-  const app = Fastify({ logger: process.env.NODE_ENV !== 'test' })
+  const app = Fastify({
+    logger: process.env.NODE_ENV !== 'test',
+    // 仅在前置反向代理时设 TRUST_PROXY=1；直连时开启会让限速可被 X-Forwarded-For 伪造绕过
+    trustProxy: process.env.TRUST_PROXY === '1',
+  })
   await app.register(cookie)
   await app.register(multipart, { limits: { fileSize: 100 * 1024 * 1024, files: 1 } })
 

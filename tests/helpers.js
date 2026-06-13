@@ -34,5 +34,5 @@ export async function makeApp({ books = {}, pdfs = [] } = {}) {
 
 export async function login(app, password = TEST_PASSWORD) {
   const res = await app.inject({ method: 'POST', url: '/api/login', payload: { password } })
-  return { status: res.statusCode, cookie: res.headers['set-cookie'] }
+  return { status: res.statusCode, cookie: res.headers['set-cookie']?.split(';')[0] }
 }

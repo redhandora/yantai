@@ -3,21 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { scanLibrary, createLibrary, countWords } from '../src/library.js'
-
-function makeLibraryDir(books = {}, pdfs = []) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'novel-'))
-  fs.mkdirSync(path.join(dir, 'markdown'), { recursive: true })
-  fs.mkdirSync(path.join(dir, 'pdf'), { recursive: true })
-  for (const [book, chapters] of Object.entries(books)) {
-    const bdir = path.join(dir, 'markdown', book)
-    fs.mkdirSync(bdir, { recursive: true })
-    for (const [file, content] of Object.entries(chapters)) {
-      fs.writeFileSync(path.join(bdir, file), content)
-    }
-  }
-  for (const f of pdfs) fs.writeFileSync(path.join(dir, 'pdf', f), '%PDF-1.4 fake')
-  return dir
-}
+import { makeLibraryDir } from './helpers.js'
 
 describe('countWords', () => {
   it('数正文字符，忽略标题行和空白', () => {
