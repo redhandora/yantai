@@ -3,6 +3,7 @@ import { api } from '../api.js'
 import { getSettings, applySettings, saveSettings } from '../settings.js'
 import { estimateMinutes, updateCpm, loadCpm, saveCpm } from '../reading-time.js'
 import { createPager } from '../paginator.js'
+import { horizontalSwipeAction } from '../gestures.js'
 import { esc } from '../utils.js'
 
 const PRESETS = {
@@ -369,7 +370,36 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
       const onScroll = () => { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; refreshScroll() }) }
       window.addEventListener('scroll', onScroll, { passive: true })
       engineCleanups.push(() => window.removeEventListener('scroll', onScroll))
+      // 左右滑切章（仅滚动模式）：方向锁 + 阈值判定，竖滚不受影响
+      let swiped = false
+      let tStartX = 0, tStartY = 0, tStartT = 0, tLock = null // 'h' | 'v' | null
+      contentEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) { tLock = 'v'; return }
+        tStartX = e.touches[0].clientX
+        tStartY = e.touches[0].clientY
+        tStartT = e.timeStamp
+        tLock = null
+        swiped = false
+      }, { passive: true })
+      contentEl.addEventListener('touchmove', (e) => {
+        if (tLock === 'v' || e.touches.length !== 1) return
+        const dx = e.touches[0].clientX - tStartX
+        const dy = e.touches[0].clientY - tStartY
+        if (tLock === null) {
+          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return // 未过 slop
+          tLock = Math.abs(dx) > 1.5 * Math.abs(dy) ? 'h' : 'v' // 一次性锁向
+        }
+        if (tLock === 'h') { swiped = true; e.preventDefault() } // 接管横滑、挡浏览器后退
+      }, { passive: false })
+      contentEl.addEventListener('touchend', (e) => {
+        if (tLock !== 'h') return
+        const t = e.changedTouches[0]
+        const action = horizontalSwipeAction(t.clientX - tStartX, t.clientY - tStartY, e.timeStamp - tStartT, window.innerWidth)
+        if (action === 'next' && idx < chapter.total - 1) location.hash = `#/read/${encodeURIComponent(bookId)}/${idx + 1}`
+        else if (action === 'prev' && idx > 0) location.hash = `#/read/${encodeURIComponent(bookId)}/${idx - 1}`
+      })
       contentEl.addEventListener('click', (e) => {
+        if (swiped) { swiped = false; return } // 横滑后抑制合成 click
         const third = window.innerWidth / 3
         if (e.clientX > third && e.clientX < third * 2) toggleBar()
       })

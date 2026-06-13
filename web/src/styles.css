@@ -282,6 +282,8 @@ input, select {
 [data-paragraph='spaced'] .reader-content p { text-indent: 0; margin: 0 0 0.9em; }
 .reader-content hr { border: none; text-align: center; margin: 1.6em 0; }
 .reader-content hr::after { content: '❉'; color: var(--ink-faint); }
+/* 滚动模式：竖向滚动归浏览器，横向手势归 JS（左右滑切章） */
+[data-mode='scroll'] .reader-content { touch-action: pan-y; }
 .reader-foot {
   display: flex;
   justify-content: space-between;
