@@ -14,6 +14,7 @@ export const DEFAULTS = {
 
 const FONTS = { serif: 'var(--font-serif)', sans: 'var(--font-sans)', kai: 'var(--font-kai)' }
 const THEMES = ['paper', 'sepia', 'green', 'dark', 'oled', 'auto']
+const DARK_QUERY = '(prefers-color-scheme: dark)'
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
@@ -47,7 +48,7 @@ export function getSettings() {
 
 function effectiveTheme(theme) {
   if (theme === 'auto') {
-    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'paper'
+    return matchMedia(DARK_QUERY).matches ? 'dark' : 'paper'
   }
   return theme
 }
@@ -56,7 +57,7 @@ let systemThemeWatched = false
 function watchSystemTheme() {
   if (systemThemeWatched) return
   systemThemeWatched = true
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  matchMedia(DARK_QUERY).addEventListener('change', () => {
     if (getSettings().theme === 'auto') applySettings()
   })
 }
@@ -74,7 +75,7 @@ export function applySettings(s = getSettings()) {
 }
 
 export function saveSettings(patch) {
-  const s = { ...getSettings(), ...patch }
+  const s = migrate({ ...getSettings(), ...patch }) // 归一化，防止非法 patch 写入
   localStorage.setItem(KEY, JSON.stringify(s))
   applySettings(s)
   api('/api/settings', { method: 'PUT', body: s }).catch(() => {})
