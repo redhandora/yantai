@@ -302,8 +302,10 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
     clearInterval(progressTimer)
     clearInterval(heartbeatTimer)
     window.removeEventListener('scroll', onScroll)
+    window.removeEventListener('pagehide', cleanup)
     sendProgress()
     window.removeEventListener('hashchange', cleanup)
   }
   window.addEventListener('hashchange', cleanup, { once: true })
+  window.addEventListener('pagehide', cleanup, { once: true }) // 关标签页时也补发进度
 }
