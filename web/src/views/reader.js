@@ -213,6 +213,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
 
     let cpm = loadCpm()
     let positionOf = () => 0
+    let refresh = () => {} // 按模式刷新进度条/页码/ETA
     const engineCleanups = []
     let lastSent = ''
     let sendTimer = null
@@ -245,10 +246,11 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
 
       requestAnimationFrame(() => {
         pager.paginate()
-        pager.goTo(pager.fractionToPage(initPos), false)
+        pager.goTo(initPos >= 0.999 ? pager.pageCount - 1 : pager.fractionToPage(initPos), false)
         refreshPaged()
       })
       positionOf = () => pager.pageToFraction(pager.currentPage)
+      refresh = () => refreshPaged()
 
       function refreshPaged() {
         const r = readout()
@@ -282,7 +284,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
       let dragMoved = false
       // 点击区：左 1/4 上一页、右 1/4 下一页、中间唤工具栏
       viewport.addEventListener('click', (e) => {
-        if (dragMoved) return
+        if (dragMoved) { dragMoved = false; return } // 拖动后抑制合成 click，并复位
         const x = e.clientX
         const w = window.innerWidth
         if (x < w * 0.25) turn(-1)
@@ -323,7 +325,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
         if (dx < 0 && (big || fling)) turn(1)
         else if (dx > 0 && (big || fling)) turn(-1)
         else pager.goTo(pager.currentPage, true) // 回弹
-        setTimeout(() => { dragMoved = false }, 0)
+        // dragMoved 由后续合成 click 复位；若无 click（滑动翻页），下次 touchstart 复位
       })
 
       function repaginate() {
@@ -347,6 +349,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
         return max > 0 ? Math.min(1, window.scrollY / max) : 1
       }
       positionOf = curPosition
+      refresh = () => refreshScroll()
       requestAnimationFrame(() => {
         const el = document.documentElement
         window.scrollTo(0, initPos > 0 ? initPos * (el.scrollHeight - el.clientHeight) : 0)
@@ -415,6 +418,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
       lastCpmPos = Math.max(lastCpmPos, pos)
       cpm = updateCpm(cpm, chars, 30)
       saveCpm(cpm)
+      refresh() // 校准后刷新 ETA，即使用户已停止滚动/翻页
     }, 30_000)
     if (idx < chapter.total - 1) fetchChapter(bookId, idx + 1).catch(() => {})
 
