@@ -132,3 +132,76 @@ input, select {
   border-radius: 5px;
   pointer-events: none;
 }
+
+/* ===== 书架 ===== */
+.shelf { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+.shelf-head { display: flex; align-items: baseline; justify-content: space-between; }
+.shelf-brand { font-size: 26px; letter-spacing: 0.3em; margin: 0; font-weight: 600; }
+.shelf-nav { display: flex; gap: 18px; font-size: 15px; color: var(--ink-dim); }
+.shelf-nav a:hover { color: var(--accent); }
+.shelf-total { color: var(--ink-dim); font-size: 13px; margin: 10px 0 26px; }
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 22px;
+}
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.book-card {
+  display: block;
+  animation: card-rise 0.35s ease both;
+  animation-delay: calc(var(--i) * 35ms);
+}
+.book-cover {
+  aspect-ratio: 3 / 4;
+  background: var(--bg-raised);
+  border: 1px solid var(--ink-faint);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 14px;
+  position: relative;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.book-cover::before {
+  /* 书脊线 */
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink-faint);
+}
+.book-cover span {
+  writing-mode: vertical-rl; /* 竖排书名，纸书气质 */
+  font-size: 19px;
+  letter-spacing: 0.25em;
+  max-height: 100%;
+  overflow: hidden;
+}
+.book-cover[data-type='pdf']::after {
+  content: 'PDF';
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  font-size: 10px;
+  color: var(--ink-dim);
+  letter-spacing: 0.1em;
+}
+.book-card:hover .book-cover { border-color: var(--accent); transform: translateY(-3px); }
+.book-meta { font-size: 12px; color: var(--ink-dim); margin-top: 10px; }
+.book-progress {
+  height: 2px;
+  background: var(--ink-faint);
+  border-radius: 1px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.book-progress i { display: block; height: 100%; background: var(--accent); }
+.book-pct { font-size: 12px; color: var(--ink-dim); margin-top: 6px; }
+.shelf-empty { color: var(--ink-dim); text-align: center; margin-top: 60px; }
