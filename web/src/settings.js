@@ -32,7 +32,7 @@ export async function pullServerSettings() {
   try {
     const remote = await api('/api/settings')
     if (remote && Object.keys(remote).length) {
-      localStorage.setItem(KEY, JSON.stringify({ ...getSettings(), ...remote }))
+      localStorage.setItem(KEY, JSON.stringify({ ...getSettings(), ...remote })) // 服务端设置优先（跨设备同步以服务端为准）
     }
   } catch {
     /* 未登录或网络失败时用本地设置 */

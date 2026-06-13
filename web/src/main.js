@@ -18,23 +18,42 @@ const routes = [
 
 const root = document.getElementById('app')
 
+let generation = 0
+
 async function route() {
-  const hash = location.hash
+  const gen = ++generation
+  const hash = location.hash.split('?')[0] // 哈希内查询参数不参与路由匹配
   for (const [re, fn] of routes) {
     const m = hash.match(re)
     if (m) {
       try {
         await fn(root, ...m.slice(1, 3).filter((x) => x !== undefined).map(decodeURIComponent))
       } catch (e) {
-        if (e.message !== '未登录') root.innerHTML = `<div class="login-wrap"><p>${e.message}</p></div>`
+        if (gen !== generation) return
+        if (e.message !== '未登录') {
+          const wrap = document.createElement('div')
+          wrap.className = 'login-wrap'
+          const p = document.createElement('p')
+          p.textContent = e.message
+          wrap.appendChild(p)
+          root.replaceChildren(wrap)
+        }
       }
       return
     }
   }
-  location.hash = '#/'
+  if (gen === generation) location.hash = '#/'
 }
 
-setUnauthorizedHandler(() => renderLogin(root, route))
+let loginShown = false
+setUnauthorizedHandler(() => {
+  if (loginShown) return
+  loginShown = true
+  renderLogin(root, () => {
+    loginShown = false
+    route()
+  })
+})
 window.addEventListener('hashchange', route)
 applySettings()
 pullServerSettings()

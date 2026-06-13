@@ -11,6 +11,9 @@ export function renderLogin(root, onSuccess) {
   `
   document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault()
+    const btn = e.target.querySelector('button[type=submit]')
+    if (btn.disabled) return
+    btn.disabled = true
     const err = document.getElementById('login-error')
     err.textContent = ''
     const res = await fetch('/api/login', {
@@ -18,7 +21,11 @@ export function renderLogin(root, onSuccess) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: document.getElementById('login-pw').value }),
     })
-    if (res.ok) onSuccess()
-    else err.textContent = (await res.json().catch(() => ({}))).error || '登录失败'
+    if (res.ok) {
+      onSuccess()
+    } else {
+      btn.disabled = false
+      err.textContent = (await res.json().catch(() => ({}))).error || '登录失败'
+    }
   })
 }
