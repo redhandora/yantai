@@ -11,11 +11,16 @@
   --font-sans: 'PingFang SC', 'Helvetica Neue', sans-serif;
   --font-kai: 'Kaiti SC', 'KaiTi', serif;
   /* 阅读设置变量（settings.js 动态覆盖） */
-  --reader-font-size: 17px;
-  --reader-line-height: 2.05;
+  --reader-base-size: 17px;   /* 设备基准字号（手机） */
+  --reader-step: 0;           /* 用户字号档位（settings.js 写入） */
+  --reader-line-height: 1.75;
+  --reader-letter-spacing: 0.02em;
   --reader-font: var(--font-serif);
   /* 纸张纹理透明度 */
   --grain-opacity: 0.025;
+}
+@media (min-width: 768px) {
+  :root { --reader-base-size: 20px; }
 }
 [data-theme='dark'] {
   --bg: #16181d;
@@ -26,6 +31,36 @@
   --accent: #e8b04b; /* 琥珀 */
   --shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
   --grain-opacity: 0.04;
+}
+[data-theme='sepia'] {
+  --bg: #f4ecd8;
+  --bg-raised: #efe6cf;
+  --ink: #5b4636;
+  --ink-dim: #9c8a72;
+  --ink-faint: #d8c9ad;
+  --accent: #9c5b3b;
+  --shadow: 0 2px 12px rgba(91, 70, 54, 0.10);
+  --grain-opacity: 0.03;
+}
+[data-theme='green'] {
+  --bg: #dbe8d4;
+  --bg-raised: #d2e2ca;
+  --ink: #33433a;
+  --ink-dim: #6f8270;
+  --ink-faint: #b3c9ac;
+  --accent: #3f7d56;
+  --shadow: 0 2px 12px rgba(51, 67, 58, 0.10);
+  --grain-opacity: 0.03;
+}
+[data-theme='oled'] {
+  --bg: #000000;
+  --bg-raised: #0d0e11;
+  --ink: #b6b0a4;
+  --ink-dim: #6b675e;
+  --ink-faint: #2a2c31;
+  --accent: #d99a3c;
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  --grain-opacity: 0.05;
 }
 
 * { box-sizing: border-box; }
@@ -208,10 +243,13 @@ input, select {
 
 /* ===== 阅读页 ===== */
 .reader-page {
-  max-width: 38em;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 48px 22px 80px;
-  font-size: var(--reader-font-size);
+  padding: 48px 18px 80px;
+  font-size: clamp(14px, calc(var(--reader-base-size) + var(--reader-step) * 1px), 30px);
+}
+@media (min-width: 768px) {
+  .reader-page { max-width: 36em; padding: 56px 32px 90px; }
 }
 .reader-book-label {
   text-align: center;
@@ -235,8 +273,15 @@ input, select {
 .reader-content {
   font-family: var(--reader-font);
   line-height: var(--reader-line-height);
+  letter-spacing: var(--reader-letter-spacing);
+  animation: reader-fade-in 0.2s ease both;
 }
-.reader-content p { text-indent: 2em; margin: 0 0 0.45em; }
+@keyframes reader-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+[data-paragraph='indent'] .reader-content p { text-indent: 2em; margin: 0 0 0.2em; }
+[data-paragraph='spaced'] .reader-content p { text-indent: 0; margin: 0 0 0.9em; }
 .reader-content hr { border: none; text-align: center; margin: 1.6em 0; }
 .reader-content hr::after { content: '❉'; color: var(--ink-faint); }
 .reader-foot {
@@ -323,7 +368,47 @@ input, select {
 .set-row b { display: inline-block; min-width: 44px; text-align: center; color: var(--ink); }
 .set-row button { padding: 5px 12px; font-size: 13px; margin: 0 2px; }
 .set-row button.on { border-color: var(--accent); color: var(--accent); }
+.set-group-label { font-size: 11px; letter-spacing: 0.15em; color: var(--ink-faint); margin: 14px 0 2px; }
+.set-group-label:first-child { margin-top: 0; }
+.set-presets { display: flex; gap: 8px; margin-bottom: 6px; }
+.set-presets button { flex: 1; }
+.set-themes { display: flex; flex-wrap: wrap; gap: 8px; }
+.set-themes button { padding: 6px 10px; font-size: 13px; }
+.reader-settings { max-height: 80vh; overflow-y: auto; }
+.reader-bar-eta { font-size: 13px; color: var(--ink-dim); }
 .reader-mask { position: fixed; inset: 0; z-index: 15; background: transparent; }
+/* 顶部章节进度条 */
+.reader-progress {
+  position: fixed;
+  top: 0; left: 0;
+  height: 2px;
+  width: 0;
+  background: var(--accent);
+  z-index: 11;
+  transition: width 0.1s linear;
+}
+/* 上下边缘文字渐隐 */
+.reader-fade {
+  position: fixed;
+  left: 0; right: 0;
+  height: 44px;
+  pointer-events: none;
+  z-index: 8;
+}
+.reader-fade-top { top: 0; background: linear-gradient(var(--bg), transparent); }
+.reader-fade-bottom { bottom: 0; background: linear-gradient(transparent, var(--bg)); }
+/* 全局夜间暖色遮罩（普通叠加，浅色与 OLED 下均呈变暖） */
+.warm-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  background: #ff9a3c;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+[data-warmth='1'] .warm-overlay { opacity: 0.06; }
+[data-warmth='2'] .warm-overlay { opacity: 0.12; }
 
 /* ===== PDF 阅读 ===== */
 .pdf-wrap { padding-top: 52px; }
