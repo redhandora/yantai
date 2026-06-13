@@ -253,10 +253,6 @@ input, select {
   from { opacity: 0; transform: translateY(-100%); }
   to   { opacity: 1; transform: translateY(0); }
 }
-@keyframes bar-slide-up {
-  from { opacity: 1; transform: translateY(0); }
-  to   { opacity: 0; transform: translateY(-100%); }
-}
 .reader-bar {
   position: fixed;
   top: 0;
@@ -273,8 +269,7 @@ input, select {
   box-shadow: var(--shadow);
   z-index: 10;
 }
-.reader-bar.bar-slide-in { animation: bar-slide-down 0.22s ease both; }
-.reader-bar.bar-slide-out { animation: bar-slide-up 0.18s ease both; }
+.reader-bar.bar-in { animation: bar-slide-down 0.22s ease both; }
 .reader-bar-title {
   font-size: 14px;
   color: var(--ink-dim);

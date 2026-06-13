@@ -1,11 +1,22 @@
 import { marked } from 'marked'
 import { api } from '../api.js'
 import { getSettings, applySettings, saveSettings } from '../settings.js'
+import { esc } from '../utils.js'
 
 const chapterCache = new Map() // `${bookId}:${idx}` -> chapter data
 
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+function renderError(root, message) {
+  const wrap = document.createElement('div')
+  wrap.className = 'login-wrap'
+  const msg = document.createElement('p')
+  msg.textContent = message
+  const link = document.createElement('a')
+  link.href = '#/'
+  link.textContent = '回书架'
+  wrap.appendChild(msg)
+  wrap.appendChild(link)
+  root.innerHTML = ''
+  root.appendChild(wrap)
 }
 
 async function fetchChapter(bookId, idx) {
@@ -18,23 +29,19 @@ async function fetchChapter(bookId, idx) {
 
 export async function renderReader(root, bookId, idxStr) {
   const idx = Number(idxStr)
-  const book = await api(`/api/books/${encodeURIComponent(bookId)}`)
+  let book
+  try {
+    book = await api(`/api/books/${encodeURIComponent(bookId)}`)
+  } catch (e) {
+    renderError(root, e.message)
+    return
+  }
+
   let chapter
   try {
     chapter = await fetchChapter(bookId, idx)
   } catch (e) {
-    // Safe DOM construction — avoid interpolating error message into innerHTML
-    const wrap = document.createElement('div')
-    wrap.className = 'login-wrap'
-    const msg = document.createElement('p')
-    msg.textContent = e.message
-    const link = document.createElement('a')
-    link.href = '#/'
-    link.textContent = '回书架'
-    wrap.appendChild(msg)
-    wrap.appendChild(link)
-    root.innerHTML = ''
-    root.appendChild(wrap)
+    renderError(root, e.message)
     return
   }
 
@@ -121,18 +128,18 @@ export async function renderReader(root, bookId, idxStr) {
     mask.hidden = false
   })
 
-  // 点正文中部唤出/隐藏工具栏 — toggle a class for CSS slide-down animation
+  // 点正文中部唤出/隐藏工具栏 — 同步切换，无 animationend 竞态
   document.getElementById('reader-content').addEventListener('click', (e) => {
     const third = window.innerWidth / 3
     if (e.clientX > third && e.clientX < third * 2) {
       if (topBar.hidden) {
+        // Show: unhide then trigger slide-down animation via class
         topBar.hidden = false
-        topBar.classList.remove('bar-slide-out')
-        topBar.classList.add('bar-slide-in')
+        topBar.classList.add('bar-in')
       } else {
-        topBar.classList.remove('bar-slide-in')
-        topBar.classList.add('bar-slide-out')
-        topBar.addEventListener('animationend', () => { topBar.hidden = true }, { once: true })
+        // Hide: synchronous, no listener needed
+        topBar.hidden = true
+        topBar.classList.remove('bar-in')
       }
     }
   })
@@ -148,27 +155,26 @@ export async function renderReader(root, bookId, idxStr) {
           ? Math.max(13, Math.min(26, cur.fontSize + Number(btn.dataset.delta)))
           : Math.max(1.5, Math.min(2.8, +(cur.lineHeight + Number(btn.dataset.delta)).toFixed(2)))
       const saved = saveSettings({ [btn.dataset.set]: next })
-      applySettings()
       document.getElementById('v-fontsize').textContent = saved.fontSize
       document.getElementById('v-lineheight').textContent = saved.lineHeight.toFixed(2)
     }
     if (btn.dataset.font) {
       saveSettings({ font: btn.dataset.font })
-      applySettings()
       panel.querySelectorAll('[data-font]').forEach((b) => b.classList.toggle('on', b === btn))
     }
     if (btn.dataset.themePick) {
       saveSettings({ theme: btn.dataset.themePick })
-      applySettings()
       panel.querySelectorAll('[data-theme-pick]').forEach((b) => b.classList.toggle('on', b === btn))
     }
   })
 
-  // 恢复进度：同章则跳到上次滚动位置
+  // 恢复进度：同章则跳到上次滚动位置，等布局完成后再滚动
   const savedProgress = await api(`/api/progress/${encodeURIComponent(bookId)}`).catch(() => null)
   if (savedProgress && savedProgress.chapter === idx && savedProgress.position > 0) {
-    const el = document.documentElement
-    window.scrollTo(0, savedProgress.position * (el.scrollHeight - el.clientHeight))
+    requestAnimationFrame(() => {
+      const el = document.documentElement
+      window.scrollTo(0, savedProgress.position * (el.scrollHeight - el.clientHeight))
+    })
   } else {
     window.scrollTo(0, 0)
   }
