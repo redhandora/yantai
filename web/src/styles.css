@@ -324,3 +324,37 @@ input, select {
 .set-row button { padding: 5px 12px; font-size: 13px; margin: 0 2px; }
 .set-row button.on { border-color: var(--accent); color: var(--accent); }
 .reader-mask { position: fixed; inset: 0; z-index: 15; background: transparent; }
+
+/* ===== PDF 阅读 ===== */
+.pdf-wrap { padding-top: 52px; }
+.pdf-pages { max-width: 900px; margin: 0 auto; padding: 8px; }
+.pdf-page { display: flex; justify-content: center; margin-bottom: 8px; min-height: 40vh; }
+.pdf-page canvas { box-shadow: var(--shadow); max-width: 100%; }
+.pdf-loading { text-align: center; color: var(--ink-dim); padding: 60px 0; }
+
+/* ===== 搜索 ===== */
+.search-form { display: flex; gap: 8px; margin: 6px 0 24px; flex-wrap: wrap; }
+.search-form input { flex: 1; min-width: 180px; }
+.search-hit {
+  display: block;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--ink-faint);
+}
+.search-hit-meta { font-size: 13px; color: var(--ink-dim); margin-bottom: 6px; }
+.search-hit-excerpt { font-size: 15px; line-height: 1.8; }
+.search-hit mark { background: none; color: var(--accent); font-weight: 600; }
+
+/* ===== 上传 ===== */
+.upload-form { display: flex; flex-direction: column; gap: 14px; max-width: 460px; margin-top: 6px; }
+.upload-drop {
+  border: 1px dashed var(--ink-faint);
+  border-radius: 8px;
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.upload-drop input { display: none; }
+.upload-book-row { display: flex; gap: 8px; }
+.upload-book-row select, .upload-book-row input { flex: 1; }
+.upload-msg { color: var(--ink-dim); font-size: 14px; min-height: 1.2em; margin: 0; }
