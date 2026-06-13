@@ -374,7 +374,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
       let swiped = false
       let tStartX = 0, tStartY = 0, tStartT = 0, tLock = null // 'h' | 'v' | null
       contentEl.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) { tLock = 'v'; return }
+        if (e.touches.length !== 1) { tLock = 'v'; swiped = false; return }
         tStartX = e.touches[0].clientX
         tStartY = e.touches[0].clientY
         tStartT = e.timeStamp
