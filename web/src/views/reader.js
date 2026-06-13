@@ -126,7 +126,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
   const chapterWords = (book.chapters || []).map((c) => c.wordCount || 0)
   const curWords = chapterWords[idx] || 0
   const laterWords = chapterWords.slice(idx + 1).reduce((a, b) => a + b, 0)
-  const contentHtml = marked.parse(chapter.content.replace(/^#\s.+$/m, '')) // 用户自己的 markdown，按设计不消毒
+  const contentHtml = marked.parse(chapter.content.replace(/^#\s.+$/gm, '')) // 用户自己的 markdown，按设计不消毒；剥掉所有 H1 标题行
 
   let activeCleanup = null
   let panelRepaginate = null
@@ -173,7 +173,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
         ${contentRegion}
         <aside class="reader-toc" id="toc" hidden>
           <h3>目录</h3>
-          <ol>${book.chapters.map((c, i) => `<li><a href="#/read/${encodeURIComponent(bookId)}/${i}" class="${i === idx ? 'current' : ''} ${c.error ? 'broken' : ''}">${esc(c.title)}${c.error ? '（读取失败）' : ''}</a></li>`).join('')}</ol>
+          <ol>${(book.chapters || []).map((c, i) => `<li><a href="#/read/${encodeURIComponent(bookId)}/${i}" class="${i === idx ? 'current' : ''} ${c.error ? 'broken' : ''}">${esc(c.title)}${c.error ? '（读取失败）' : ''}</a></li>`).join('')}</ol>
         </aside>
         ${settingsPanelHTML(s)}
         <div class="reader-mask" id="reader-mask" hidden></div>
@@ -243,6 +243,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
       const contentEl = document.getElementById('reader-content')
       const foot = document.getElementById('pager-foot')
       const pager = createPager(contentEl, viewport, track, { sideMargin: SIDE_MARGIN })
+      let fadeTimer = null
 
       requestAnimationFrame(() => {
         pager.paginate()
@@ -269,11 +270,12 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
           if (idx < chapter.total - 1) location.hash = `#/read/${encodeURIComponent(bookId)}/${idx + 1}`
           return
         }
-        if (getSettings().pageSound) playPageSound()
-        const anim = getSettings().pageAnim
+        const cfg = getSettings()
+        if (cfg.pageSound) playPageSound()
+        const anim = cfg.pageAnim
         if (anim === 'fade') {
           track.style.opacity = '0'
-          setTimeout(() => { pager.goTo(target, false); track.style.opacity = '1'; refreshPaged(); scheduleSend() }, 120)
+          fadeTimer = setTimeout(() => { pager.goTo(target, false); track.style.opacity = '1'; refreshPaged(); scheduleSend() }, 120)
         } else {
           pager.goTo(target, anim === 'slide') // slide 带过渡；none 瞬时
           refreshPaged()
@@ -337,7 +339,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
       let rezTimer = null
       const onResize = () => { clearTimeout(rezTimer); rezTimer = setTimeout(repaginate, 150) }
       window.addEventListener('resize', onResize)
-      engineCleanups.push(() => { window.removeEventListener('resize', onResize); clearTimeout(rezTimer); pager.destroy() })
+      engineCleanups.push(() => { window.removeEventListener('resize', onResize); clearTimeout(rezTimer); clearTimeout(fadeTimer); pager.destroy() })
       panelRepaginate = repaginate
     } else {
       // ===== 滚动模式（沿用第一期）=====
