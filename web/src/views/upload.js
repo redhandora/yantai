@@ -63,7 +63,7 @@ export async function renderUpload(root, isStale = () => false) {
       const res = await fetch('/api/upload', { method: 'POST', body: fd })
       const data = await res.json().catch(() => ({}))
       msg.textContent = res.ok ? `已上传：${data.file}` : data.error || '上传失败'
-      if (res.ok) setTimeout(() => (location.hash = '#/'), 800)
+      if (res.ok) setTimeout(() => { if (!isStale()) location.hash = '#/' }, 800)
     } finally {
       submitBtn.disabled = false
     }

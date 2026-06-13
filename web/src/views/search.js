@@ -22,8 +22,10 @@ export async function renderSearch(root, isStale = () => false) {
       <div id="search-results"></div>
     </div>
   `
+  let reqId = 0
   document.getElementById('search-form').addEventListener('submit', async (e) => {
     e.preventDefault()
+    const myId = ++reqId
     const q = document.getElementById('search-q').value.trim()
     const book = document.getElementById('search-book').value
     const out = document.getElementById('search-results')
@@ -31,11 +33,13 @@ export async function renderSearch(root, isStale = () => false) {
     out.innerHTML = '<p class="shelf-total">搜索中…</p>'
     try {
       const { results } = await api(`/api/search?q=${encodeURIComponent(q)}&book=${encodeURIComponent(book)}`)
+      if (myId !== reqId) return // 丢弃过期响应
       const titles = Object.fromEntries(books.map((b) => [b.id, b.title]))
       out.innerHTML = results.length
         ? results
             .map((r) => {
-              const safeExcerpt = esc(r.excerpt).replaceAll(esc(q), `<mark>${esc(q)}</mark>`)
+              const escQ = esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+              const safeExcerpt = esc(r.excerpt).replace(new RegExp(escQ, 'gi'), (m) => `<mark>${m}</mark>`)
               return `
                 <a class="search-hit" href="#/read/${encodeURIComponent(r.bookId)}/${r.chapterIdx}">
                   <div class="search-hit-meta">${esc(titles[r.bookId] ?? r.bookId)} · ${esc(r.title)}</div>

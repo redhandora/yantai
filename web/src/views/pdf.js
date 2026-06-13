@@ -1,7 +1,6 @@
 import * as pdfjsLib from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { api } from '../api.js'
-import { esc } from '../utils.js'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -65,29 +64,43 @@ export async function renderPdf(root, bookId, isStale = () => false) {
   }
 
   const rendered = new Set()
+  function evictPage(holder) {
+    const num = Number(holder.dataset.page)
+    if (!rendered.has(num)) return
+    holder.replaceChildren() // 移除 canvas，释放显存
+    rendered.delete(num)
+  }
   async function renderPage(holder) {
     const num = Number(holder.dataset.page)
     if (rendered.has(num)) return
     rendered.add(num)
     try {
       const page = await doc.getPage(num)
+      const dpr = Math.min(devicePixelRatio || 1, 2)
       const scale = (Math.min(container.clientWidth, 900) - 16) / page.getViewport({ scale: 1 }).width
-      const viewport = page.getViewport({ scale: scale * devicePixelRatio })
+      const viewport = page.getViewport({ scale: scale * dpr })
       const canvas = document.createElement('canvas')
       canvas.width = viewport.width
       canvas.height = viewport.height
-      canvas.style.width = `${viewport.width / devicePixelRatio}px`
+      canvas.style.width = `${viewport.width / dpr}px`
       holder.appendChild(canvas)
-      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise
+      const ctx = canvas.getContext('2d')
+      await page.render({ canvasContext: ctx, viewport }).promise
+      page.cleanup()
+      if (!rendered.has(num)) holder.replaceChildren() // 渲染期间被划走了
     } catch (e) {
       rendered.delete(num) // allow retry
     }
   }
 
-  // 懒渲染：进入视口前后一屏才渲染
+  // 懒渲染：进入视口前后一屏才渲染；离开时释放 canvas 节省显存
   const io = new IntersectionObserver(
-    (entries) => entries.forEach((e) => e.isIntersecting && renderPage(e.target)),
-    { rootMargin: '100% 0px' }
+    (entries) =>
+      entries.forEach((e) => {
+        if (e.isIntersecting) renderPage(e.target)
+        else evictPage(e.target)
+      }),
+    { root: null, rootMargin: '150% 0px' }
   )
   holders.forEach((h) => io.observe(h))
 
