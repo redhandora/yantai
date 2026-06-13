@@ -8,7 +8,7 @@ export async function api(url, { method = 'GET', body } = {}) {
     method,
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
-    keepalive: true, // 关标签页/卸载时仍能发出（如 pagehide 时的进度上报）
+    keepalive: body !== undefined, // 仅写请求（进度/心跳）需要在 pagehide/卸载时仍能发出
   })
   if (res.status === 401) {
     onUnauthorized()

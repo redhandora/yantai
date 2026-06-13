@@ -109,6 +109,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
     book = await api(`/api/books/${encodeURIComponent(bookId)}`)
     if (isStale()) return
   } catch (e) {
+    delete enterHint[`${bookId}:${idx}`] // 加载失败时清掉边界提示，避免下次进入错误地停在末页
     renderError(root, e.message)
     return
   }
@@ -116,6 +117,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
     chapter = await fetchChapter(bookId, idx)
     if (isStale()) return
   } catch (e) {
+    delete enterHint[`${bookId}:${idx}`]
     renderError(root, e.message)
     return
   }
@@ -261,6 +263,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
       }
 
       function turn(dir) {
+        clearTimeout(fadeTimer) // 取消上一次未完成的淡入翻页，避免快速连翻时回调堆叠
         const target = pager.currentPage + dir
         if (target < 0) {
           if (idx > 0) { enterHint[`${bookId}:${idx - 1}`] = 1; location.hash = `#/read/${encodeURIComponent(bookId)}/${idx - 1}` }
@@ -411,7 +414,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
 
     // ===== 进度上报 / 心跳 / CPM / 预加载 =====
     const progressTimer = setInterval(sendProgress, 5000)
-    let lastCpmPos = positionOf()
+    let lastCpmPos = initPos // 用进入位置初始化，避免分页未完成时 positionOf() 读到 0 而虚高 CPM
     const heartbeatTimer = setInterval(() => {
       if (document.hidden) return
       api('/api/heartbeat', { method: 'POST', body: { bookId, seconds: 30 } }).catch(() => {})
