@@ -38,4 +38,21 @@ describe('migrate', () => {
     expect(migrate({ fontScale: -99 }).fontScale).toBe(-3)
     expect(migrate({ fontScale: 2.7 }).fontScale).toBe(3)
   })
+  it('补齐翻页三键默认：mode=paginated / pageAnim=slide / pageSound=false', () => {
+    const s = migrate({})
+    expect(s.mode).toBe('paginated')
+    expect(s.pageAnim).toBe('slide')
+    expect(s.pageSound).toBe(false)
+  })
+  it('翻页三键非法值回退默认；pageSound 强制布尔', () => {
+    const s = migrate({ mode: 'x', pageAnim: 'curl', pageSound: 'yes' })
+    expect(s.mode).toBe('paginated')
+    expect(s.pageAnim).toBe('slide')
+    expect(s.pageSound).toBe(false)
+    expect(migrate({ pageSound: true }).pageSound).toBe(true)
+  })
+  it('合法翻页设置保留', () => {
+    const s = migrate({ mode: 'scroll', pageAnim: 'fade', pageSound: true })
+    expect(s).toMatchObject({ mode: 'scroll', pageAnim: 'fade', pageSound: true })
+  })
 })

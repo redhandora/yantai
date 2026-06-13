@@ -10,6 +10,9 @@ export const DEFAULTS = {
   font: 'serif',
   theme: 'paper',
   warmth: 0,
+  mode: 'paginated',
+  pageAnim: 'slide',
+  pageSound: false,
 }
 
 const FONTS = { serif: 'var(--font-serif)', sans: 'var(--font-sans)', kai: 'var(--font-kai)' }
@@ -34,6 +37,9 @@ export function migrate(raw) {
   if (!['serif', 'sans', 'kai'].includes(s.font)) s.font = DEFAULTS.font
   if (!THEMES.includes(s.theme)) s.theme = DEFAULTS.theme
   if (![0, 1, 2].includes(s.warmth)) s.warmth = DEFAULTS.warmth
+  if (s.mode !== 'paginated' && s.mode !== 'scroll') s.mode = DEFAULTS.mode
+  if (!['slide', 'fade', 'none'].includes(s.pageAnim)) s.pageAnim = DEFAULTS.pageAnim
+  s.pageSound = s.pageSound === true
 
   return s
 }
@@ -71,6 +77,7 @@ export function applySettings(s = getSettings()) {
   root.style.setProperty('--reader-line-height', s.lineHeight)
   root.style.setProperty('--reader-letter-spacing', `${s.letterSpacing}em`)
   root.style.setProperty('--reader-font', FONTS[s.font] ?? FONTS.serif)
+  root.dataset.pageAnim = s.pageAnim
   watchSystemTheme()
 }
 
