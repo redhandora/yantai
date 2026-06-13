@@ -22,13 +22,13 @@ export function migrate(raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
   const s = { ...DEFAULTS, ...src }
 
-  if (typeof src.fontSize === 'number') {
+  if (typeof src.fontSize === 'number' && src.fontScale === undefined) {
     s.fontScale = clamp(Math.round(src.fontSize - 17), -3, 8)
   }
   delete s.fontSize
 
   s.fontScale = clamp(Math.round(Number(s.fontScale) || 0), -3, 8)
-  s.lineHeight = typeof s.lineHeight === 'number' ? clamp(s.lineHeight, 1.5, 2.2) : DEFAULTS.lineHeight
+  s.lineHeight = clamp(parseFloat(s.lineHeight) || DEFAULTS.lineHeight, 1.5, 2.2)
   if (![0, 0.02, 0.05].includes(s.letterSpacing)) s.letterSpacing = DEFAULTS.letterSpacing
   if (s.paragraph !== 'indent' && s.paragraph !== 'spaced') s.paragraph = DEFAULTS.paragraph
   if (!['serif', 'sans', 'kai'].includes(s.font)) s.font = DEFAULTS.font
@@ -56,10 +56,10 @@ function effectiveTheme(theme) {
 let systemThemeWatched = false
 function watchSystemTheme() {
   if (systemThemeWatched) return
-  systemThemeWatched = true
   matchMedia(DARK_QUERY).addEventListener('change', () => {
     if (getSettings().theme === 'auto') applySettings()
   })
+  systemThemeWatched = true
 }
 
 export function applySettings(s = getSettings()) {

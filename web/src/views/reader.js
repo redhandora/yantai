@@ -65,6 +65,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
       <div class="reader-progress" id="reader-progress"></div>
       <div class="reader-fade reader-fade-top"></div>
       <div class="reader-fade reader-fade-bottom"></div>
+      <div class="warm-overlay"></div>
       <header class="reader-bar reader-bar-top" id="reader-bar-top" hidden>
         <a href="#/" class="reader-back">书架</a>
         <span class="reader-bar-title">${esc(book.title)}</span>
@@ -254,10 +255,12 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
   function updateReadout() {
     const position = curPosition()
     if (progressBar) progressBar.style.width = `${(position * 100).toFixed(1)}%`
-    const chapLeft = estimateMinutes(curWords * (1 - position), cpm)
-    const bookLeft = estimateMinutes(curWords * (1 - position) + laterWords, cpm)
-    if (etaEl) etaEl.textContent = `还需 ${chapLeft} 分`
-    if (footPos) footPos.textContent = `${idx + 1}/${chapter.total} · 本章 ${chapLeft} 分 · 全书约 ${bookLeft} 分`
+    const chapCharsLeft = curWords * (1 - position)
+    const chapLeft = estimateMinutes(chapCharsLeft, cpm)
+    const bookLeft = estimateMinutes(chapCharsLeft + laterWords, cpm)
+    const chapText = chapCharsLeft < 1 ? '本章读完' : `本章 ${chapLeft} 分`
+    if (etaEl) etaEl.textContent = chapCharsLeft < 1 ? '' : `还需 ${chapLeft} 分`
+    if (footPos) footPos.textContent = `${idx + 1}/${chapter.total} · ${chapText} · 全书约 ${bookLeft} 分`
   }
 
   // 滚动时用 rAF 节流刷新进度条/ETA
@@ -289,7 +292,7 @@ export async function renderReader(root, bookId, idxStr, isStale = () => false) 
     api('/api/heartbeat', { method: 'POST', body: { bookId, seconds: 30 } }).catch(() => {})
     const pos = curPosition()
     const chars = Math.max(0, (pos - lastCpmPos)) * curWords
-    lastCpmPos = pos
+    lastCpmPos = Math.max(lastCpmPos, pos) // 基线只前进，避免回看后重复计数
     cpm = updateCpm(cpm, chars, 30)
     saveCpm(cpm)
     updateReadout()

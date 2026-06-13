@@ -21,6 +21,7 @@
 }
 @media (min-width: 768px) {
   :root { --reader-base-size: 20px; }
+  .reader-page { max-width: 36em; padding: 56px 32px 90px; }
 }
 [data-theme='dark'] {
   --bg: #16181d;
@@ -248,9 +249,6 @@ input, select {
   padding: 48px 18px 80px;
   font-size: clamp(14px, calc(var(--reader-base-size) + var(--reader-step) * 1px), 30px);
 }
-@media (min-width: 768px) {
-  .reader-page { max-width: 36em; padding: 56px 32px 90px; }
-}
 .reader-book-label {
   text-align: center;
   font-size: 12px;
@@ -356,6 +354,8 @@ input, select {
   border: 1px solid var(--ink-faint);
   border-radius: 10px;
   padding: 16px 20px;
+  max-height: 80vh;
+  overflow-y: auto;
 }
 .set-row {
   display: flex;
@@ -374,7 +374,6 @@ input, select {
 .set-presets button { flex: 1; }
 .set-themes { display: flex; flex-wrap: wrap; gap: 8px; }
 .set-themes button { padding: 6px 10px; font-size: 13px; }
-.reader-settings { max-height: 80vh; overflow-y: auto; }
 .reader-bar-eta { font-size: 13px; color: var(--ink-dim); }
 .reader-mask { position: fixed; inset: 0; z-index: 15; background: transparent; }
 /* 顶部章节进度条 */

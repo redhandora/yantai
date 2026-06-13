@@ -55,6 +55,7 @@ setUnauthorizedHandler(() => {
   })
 })
 window.addEventListener('hashchange', route)
+window.addEventListener('pageshow', (e) => { if (e.persisted) route() })
 applySettings()
 pullServerSettings()
 route()
