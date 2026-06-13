@@ -13,7 +13,7 @@ export function openDb(file) {
       chapter INTEGER NOT NULL DEFAULT 0,
       position REAL NOT NULL DEFAULT 0,
       percent REAL NOT NULL DEFAULT 0,
-      updated_at INTEGER NOT NULL
+      updated_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER) * 1000)
     );
     CREATE TABLE IF NOT EXISTS reading_time(
       book_id TEXT PRIMARY KEY,

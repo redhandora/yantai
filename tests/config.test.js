@@ -19,4 +19,8 @@ describe('loadConfig', () => {
     expect(c.port).toBe(9000)
     expect(c.libraryDir).toBe('/tmp/lib')
   })
+
+  it('PORT 非法时报错', () => {
+    expect(() => loadConfig({ NOVEL_PASSWORD: 'pw', PORT: 'abc' })).toThrow(/PORT/)
+  })
 })

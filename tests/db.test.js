@@ -21,4 +21,11 @@ describe('openDb', () => {
     const db = openDb(':memory:')
     expect(() => db.exec('SELECT 1')).not.toThrow()
   })
+
+  it('progress.updated_at 有默认值', () => {
+    const db = openDb(':memory:')
+    db.prepare("INSERT INTO progress(book_id) VALUES ('md:x')").run()
+    const row = db.prepare("SELECT updated_at FROM progress WHERE book_id = 'md:x'").get()
+    expect(row.updated_at).toBeGreaterThan(0)
+  })
 })
