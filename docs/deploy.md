@@ -11,7 +11,7 @@
 
 本地执行：
 
-    rsync -av --exclude node_modules --exclude .git --exclude web/dist --exclude data --exclude .superpowers --exclude .claude \
+    rsync -av --exclude node_modules --exclude .git --exclude web/dist --exclude data --exclude .superpowers --exclude .claude --exclude docs \
       ./ root@8.140.51.86:/opt/novel-reading/app/
     scp docker-compose.yml root@8.140.51.86:/opt/novel-reading/
 
