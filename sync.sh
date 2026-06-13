@@ -10,11 +10,11 @@ REMOTE_DIR="${REMOTE_DIR:-/opt/novel-reading/library/markdown}"
 synced=0
 for book in "$NOVELS_DIR"/*/; do
   name="$(basename "$book")"
-  [ -d "$book/正文" ] || continue   # 没有正文目录的不是书，跳过
-  echo "==> 同步《$name》"
+  [ -d "${book}正文" ] || continue   # 没有正文目录的不是书，跳过
+  echo "==> 同步《${name}》"
   rsync -av --delete \
     --include='*.md' --exclude='*' \
-    "$book正文/" "$REMOTE:$REMOTE_DIR/$name/"
+    "${book}正文/" "${REMOTE}:${REMOTE_DIR}/${name}/"
   synced=$((synced + 1))
 done
 
