@@ -1,0 +1,31 @@
+import Fastify from 'fastify'
+import cookie from '@fastify/cookie'
+import multipart from '@fastify/multipart'
+import fastifyStatic from '@fastify/static'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { registerAuth } from './auth.js'
+
+const WEB_DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', 'dist')
+
+export async function buildApp({ config, db, library }) {
+  const app = Fastify({ logger: process.env.NODE_ENV !== 'test' })
+  await app.register(cookie)
+  await app.register(multipart, { limits: { fileSize: 100 * 1024 * 1024, files: 1 } })
+
+  registerAuth(app, { db, password: config.password })
+
+  app.get('/api/health', () => ({ ok: true }))
+  app.get('/api/books', () => library.books().map((b) => ({ id: b.id, title: b.title }))) // Task 5 会替换为完整实现
+
+  if (fs.existsSync(WEB_DIST)) {
+    await app.register(fastifyStatic, { root: WEB_DIST })
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith('/api/')) return reply.code(404).send({ error: 'not found' })
+      return reply.sendFile('index.html') // SPA 路由全部回退到首页
+    })
+  }
+
+  return app
+}
