@@ -1,30 +1,83 @@
 import { api } from './api.js'
 
 const KEY = 'yantai-settings'
-const DEFAULTS = { fontSize: 17, lineHeight: 2.05, font: 'serif', theme: 'paper' }
+
+export const DEFAULTS = {
+  fontScale: 0,
+  lineHeight: 1.75,
+  letterSpacing: 0.02,
+  paragraph: 'indent',
+  font: 'serif',
+  theme: 'paper',
+  warmth: 0,
+}
+
 const FONTS = { serif: 'var(--font-serif)', sans: 'var(--font-sans)', kai: 'var(--font-kai)' }
+const THEMES = ['paper', 'sepia', 'green', 'dark', 'oled', 'auto']
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+
+export function migrate(raw) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  const s = { ...DEFAULTS, ...src }
+
+  if (typeof src.fontSize === 'number') {
+    s.fontScale = clamp(Math.round(src.fontSize - 17), -3, 8)
+  }
+  delete s.fontSize
+
+  s.fontScale = clamp(Math.round(Number(s.fontScale) || 0), -3, 8)
+  s.lineHeight = typeof s.lineHeight === 'number' ? clamp(s.lineHeight, 1.5, 2.2) : DEFAULTS.lineHeight
+  if (![0, 0.02, 0.05].includes(s.letterSpacing)) s.letterSpacing = DEFAULTS.letterSpacing
+  if (s.paragraph !== 'indent' && s.paragraph !== 'spaced') s.paragraph = DEFAULTS.paragraph
+  if (!['serif', 'sans', 'kai'].includes(s.font)) s.font = DEFAULTS.font
+  if (!THEMES.includes(s.theme)) s.theme = DEFAULTS.theme
+  if (![0, 1, 2].includes(s.warmth)) s.warmth = DEFAULTS.warmth
+
+  return s
+}
 
 export function getSettings() {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    return migrate(JSON.parse(localStorage.getItem(KEY) ?? '{}'))
   } catch {
-    return { ...DEFAULTS }
+    return migrate({})
   }
+}
+
+function effectiveTheme(theme) {
+  if (theme === 'auto') {
+    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'paper'
+  }
+  return theme
+}
+
+let systemThemeWatched = false
+function watchSystemTheme() {
+  if (systemThemeWatched) return
+  systemThemeWatched = true
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (getSettings().theme === 'auto') applySettings()
+  })
 }
 
 export function applySettings(s = getSettings()) {
   const root = document.documentElement
-  root.dataset.theme = s.theme === 'dark' ? 'dark' : ''
-  root.style.setProperty('--reader-font-size', `${s.fontSize}px`)
+  root.dataset.theme = effectiveTheme(s.theme)
+  root.dataset.paragraph = s.paragraph
+  root.dataset.warmth = String(s.warmth)
+  root.style.setProperty('--reader-step', s.fontScale)
   root.style.setProperty('--reader-line-height', s.lineHeight)
+  root.style.setProperty('--reader-letter-spacing', `${s.letterSpacing}em`)
   root.style.setProperty('--reader-font', FONTS[s.font] ?? FONTS.serif)
+  watchSystemTheme()
 }
 
 export function saveSettings(patch) {
   const s = { ...getSettings(), ...patch }
   localStorage.setItem(KEY, JSON.stringify(s))
   applySettings(s)
-  api('/api/settings', { method: 'PUT', body: s }).catch(() => {}) // 服务端同步尽力而为
+  api('/api/settings', { method: 'PUT', body: s }).catch(() => {})
   return s
 }
 
@@ -32,10 +85,10 @@ export async function pullServerSettings() {
   try {
     const remote = await api('/api/settings')
     if (remote && Object.keys(remote).length) {
-      localStorage.setItem(KEY, JSON.stringify({ ...getSettings(), ...remote })) // 服务端设置优先（跨设备同步以服务端为准）
+      localStorage.setItem(KEY, JSON.stringify(migrate({ ...getSettings(), ...remote })))
     }
   } catch {
-    /* 未登录或网络失败时用本地设置 */
+    /* 未登录或失败时用本地设置 */
   }
   applySettings()
 }
