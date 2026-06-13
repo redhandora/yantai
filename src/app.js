@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { registerAuth } from './auth.js'
+import { booksRoutes } from './routes/books.js'
 
 const WEB_DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', 'dist')
 
@@ -21,7 +22,7 @@ export async function buildApp({ config, db, library }) {
   registerAuth(app, { db, password: config.password })
 
   app.get('/api/health', () => ({ ok: true }))
-  app.get('/api/books', () => library.books().map((b) => ({ id: b.id, title: b.title }))) // Task 5 会替换为完整实现
+  booksRoutes(app, { library, db })
 
   if (fs.existsSync(WEB_DIST)) {
     await app.register(fastifyStatic, { root: WEB_DIST })
