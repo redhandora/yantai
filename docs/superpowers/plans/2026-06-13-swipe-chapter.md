@@ -219,8 +219,8 @@ git commit -m "feat: 滚动模式左右滑切上一章/下一章（接 horizonta
 ```bash
 cd /Users/handora/Projects/novel_reading
 /usr/bin/rsync -az --exclude node_modules --exclude .git --exclude web/dist --exclude data --exclude .superpowers --exclude .claude --exclude docs \
-  ./ root@8.140.51.86:/opt/novel-reading/app/
-ssh root@8.140.51.86 'cd /opt/novel-reading/app && npm run build && systemctl restart yantai && sleep 2 && curl -s localhost:8080/api/health'
+  ./ root@<SERVER_IP>:/opt/novel-reading/app/
+ssh root@<SERVER_IP> 'cd /opt/novel-reading/app && npm run build && systemctl restart yantai && sleep 2 && curl -s localhost:8080/api/health'
 ```
 Expected: `{"ok":true}`
 

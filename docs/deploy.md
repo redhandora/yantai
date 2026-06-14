@@ -1,7 +1,7 @@
 # 部署与日常更新
 
-服务器：root@8.140.51.86（阿里云 ECS，Alibaba Cloud Linux 3，cn-beijing，实例 i-2ze6vegt1u09dvwcez5x）
-站点：http://8.140.51.86:8080（80 端口被 derper 占用）
+服务器：root@<SERVER_IP>（阿里云 ECS，Alibaba Cloud Linux 3，<REGION>，实例 <INSTANCE_ID>）
+站点：http://<SERVER_IP>:8080（80 端口被 derper 占用）
 
 ## 实际采用的部署方式：原生 Node + systemd
 
@@ -20,22 +20,22 @@
 ## ⚠️ 唯一待办（需你在阿里云控制台操作一次）
 
 公网访问被安全组拦在 8080 端口。进入：
-**阿里云控制台 → ECS → 实例 i-2ze6vegt1u09dvwcez5x → 安全组 → 配置规则 → 入方向 → 手动添加**
+**阿里云控制台 → ECS → 实例 <INSTANCE_ID> → 安全组 → 配置规则 → 入方向 → 手动添加**
 - 协议类型：自定义 TCP
 - 端口范围：8080/8080
 - 授权对象：0.0.0.0/0（仅你自己用、且有密码保护，可填 0.0.0.0/0；想更稳可只填你的家庭/手机出口 IP）
 
-放行后浏览器打开 http://8.140.51.86:8080 即可。
+放行后浏览器打开 http://<SERVER_IP>:8080 即可。
 
-> 不想动安全组也能临时访问：本地执行 `ssh -L 8080:localhost:8080 root@8.140.51.86`，
+> 不想动安全组也能临时访问：本地执行 `ssh -L 8080:localhost:8080 root@<SERVER_IP>`，
 > 然后浏览器开 http://localhost:8080 —— 走 SSH 隧道，不暴露公网。
 
 ## 日常使用
 
 - **同步小说**：本地写作目录跑 `./sync.sh`（把每本书的 `正文/*.md` 推到服务器，最多 60 秒生效）
-- **传 PDF**：网页「上传」页直接传，或 `scp 某书.pdf root@8.140.51.86:/opt/novel-reading/library/pdf/`
-- **看日志**：`ssh root@8.140.51.86 'journalctl -u yantai -f'`
-- **重启服务**：`ssh root@8.140.51.86 'systemctl restart yantai'`
+- **传 PDF**：网页「上传」页直接传，或 `scp 某书.pdf root@<SERVER_IP>:/opt/novel-reading/library/pdf/`
+- **看日志**：`ssh root@<SERVER_IP> 'journalctl -u yantai -f'`
+- **重启服务**：`ssh root@<SERVER_IP> 'systemctl restart yantai'`
 - **改密码**：编辑 `/opt/novel-reading/.env` 后 `systemctl restart yantai`
 
 ## 更新代码（改了前端/后端之后）
@@ -43,7 +43,7 @@
 本地（在仓库根目录）：
 
     rsync -az --exclude node_modules --exclude .git --exclude web/dist --exclude data --exclude .superpowers --exclude .claude --exclude docs \
-      ./ root@8.140.51.86:/opt/novel-reading/app/
+      ./ root@<SERVER_IP>:/opt/novel-reading/app/
 
 服务器：
 
@@ -57,7 +57,7 @@
 
 进度 / 阅读时长 / 设置都在 `/opt/novel-reading/data/novel.db`。定期：
 
-    scp root@8.140.51.86:/opt/novel-reading/data/novel.db ~/backup/
+    scp root@<SERVER_IP>:/opt/novel-reading/data/novel.db ~/backup/
 
 ## 首次部署做过的事（备查，重装系统时参考）
 

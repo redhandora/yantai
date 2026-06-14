@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 自建轻量小说阅读站：markdown 小说 + PDF 网页阅读，单密码保护，进度跨设备同步、全文搜索、阅读统计、网页上传 + rsync 同步，Docker 部署到 8.140.51.86:8080。
+**Goal:** 自建轻量小说阅读站：markdown 小说 + PDF 网页阅读，单密码保护，进度跨设备同步、全文搜索、阅读统计、网页上传 + rsync 同步，Docker 部署到 <SERVER_IP>:8080。
 
 **Architecture:** 单个 Node.js Fastify 进程同时伺服 API 和前端静态资源。书库即文件系统（启动时扫描进内存，指纹变化时重扫并重建 FTS 索引）；SQLite 存会话/进度/统计/搜索索引。前端是 Vite 构建的无框架 SPA（hash 路由），宣纸/墨夜双主题。
 
@@ -2686,7 +2686,7 @@ git commit -m "feat: 全文搜索页与上传页"
 set -euo pipefail
 
 NOVELS_DIR="${NOVELS_DIR:-$HOME/Projects/novels}"
-REMOTE="${REMOTE:-root@8.140.51.86}"
+REMOTE="${REMOTE:-root@<SERVER_IP>}"
 REMOTE_DIR="${REMOTE_DIR:-/opt/novel-reading/library/markdown}"
 
 synced=0
@@ -2834,8 +2834,8 @@ Expected: 健康检查与首页都正常。
 ```markdown
 # 部署与日常更新
 
-服务器：root@8.140.51.86（阿里云 Linux 3，Docker 已装）
-站点：http://8.140.51.86:8080（80 被 derper 占用）
+服务器：root@<SERVER_IP>（阿里云 Linux 3，Docker 已装）
+站点：http://<SERVER_IP>:8080（80 被 derper 占用）
 
 ## 前置（手动一次）
 
@@ -2846,8 +2846,8 @@ Expected: 健康检查与首页都正常。
 本地执行：
 
     rsync -av --exclude node_modules --exclude .git --exclude web/dist --exclude data \
-      ./ root@8.140.51.86:/opt/novel-reading/app/
-    scp docker-compose.yml root@8.140.51.86:/opt/novel-reading/
+      ./ root@<SERVER_IP>:/opt/novel-reading/app/
+    scp docker-compose.yml root@<SERVER_IP>:/opt/novel-reading/
 
 服务器执行：
 
@@ -2862,14 +2862,14 @@ Expected: 健康检查与首页都正常。
 ## 日常
 
 - 同步小说：本地 `./sync.sh`（60 秒内生效）
-- 传 PDF：网页「上传」页，或 `scp x.pdf root@8.140.51.86:/opt/novel-reading/library/pdf/`
+- 传 PDF：网页「上传」页，或 `scp x.pdf root@<SERVER_IP>:/opt/novel-reading/library/pdf/`
 - 更新代码：重跑上面的 rsync，然后服务器 `cd /opt/novel-reading && docker compose up -d --build`
 - 看日志：`docker logs -f yantai`
 
 ## 数据备份
 
 进度/统计都在 `/opt/novel-reading/data/novel.db`，定期
-`scp root@8.140.51.86:/opt/novel-reading/data/novel.db ~/backup/` 即可。
+`scp root@<SERVER_IP>:/opt/novel-reading/data/novel.db ~/backup/` 即可。
 ```
 
 - [ ] **Step 5: 提交**
@@ -2890,19 +2890,19 @@ git commit -m "feat: Docker 化与部署文档"
 ```bash
 cd /Users/handora/Projects/novel_reading
 rsync -av --exclude node_modules --exclude .git --exclude web/dist --exclude data --exclude .superpowers \
-  ./ root@8.140.51.86:/opt/novel-reading/app/
-scp docker-compose.yml root@8.140.51.86:/opt/novel-reading/
+  ./ root@<SERVER_IP>:/opt/novel-reading/app/
+scp docker-compose.yml root@<SERVER_IP>:/opt/novel-reading/
 ```
 
 - [ ] **Step 2: 服务器上初始化并启动**
 
 ```bash
-ssh root@8.140.51.86 'cd /opt/novel-reading && mkdir -p library/markdown library/pdf data'
+ssh root@<SERVER_IP> 'cd /opt/novel-reading && mkdir -p library/markdown library/pdf data'
 # 密码生成一个随机值，告知用户
 PW=$(openssl rand -base64 12)
-ssh root@8.140.51.86 "cd /opt/novel-reading && echo NOVEL_PASSWORD=$PW > .env && chmod 600 .env"
+ssh root@<SERVER_IP> "cd /opt/novel-reading && echo NOVEL_PASSWORD=$PW > .env && chmod 600 .env"
 echo "登录密码: $PW"   # 最终要把密码告诉用户
-ssh root@8.140.51.86 'cd /opt/novel-reading && docker compose up -d --build'
+ssh root@<SERVER_IP> 'cd /opt/novel-reading && docker compose up -d --build'
 ```
 
 Expected: 构建成功，容器 `yantai` 运行中。
@@ -2910,7 +2910,7 @@ Expected: 构建成功，容器 `yantai` 运行中。
 - [ ] **Step 3: 服务器健康检查**
 
 ```bash
-ssh root@8.140.51.86 'curl -s localhost:8080/api/health && docker ps --filter name=yantai --format "{{.Status}}"'
+ssh root@<SERVER_IP> 'curl -s localhost:8080/api/health && docker ps --filter name=yantai --format "{{.Status}}"'
 ```
 
 Expected: `{"ok":true}` 且容器 Up。
@@ -2919,7 +2919,7 @@ Expected: `{"ok":true}` 且容器 Up。
 
 ```bash
 ./sync.sh
-ssh root@8.140.51.86 'ls /opt/novel-reading/library/markdown/一梦千醒/ | head'
+ssh root@<SERVER_IP> 'ls /opt/novel-reading/library/markdown/一梦千醒/ | head'
 ```
 
 Expected: 服务器上能看到 10 个章节 md。
@@ -2927,7 +2927,7 @@ Expected: 服务器上能看到 10 个章节 md。
 - [ ] **Step 5: 公网端到端验证**
 
 ```bash
-curl -s -m 8 http://8.140.51.86:8080/api/health
+curl -s -m 8 http://<SERVER_IP>:8080/api/health
 ```
 
 如果超时：阿里云安全组 8080 未放行 → 提醒用户去控制台放行后重测。
@@ -2936,19 +2936,19 @@ curl -s -m 8 http://8.140.51.86:8080/api/health
 
 ```bash
 # 登录拿 cookie
-curl -s -c /tmp/yantai.jar -X POST http://8.140.51.86:8080/api/login \
+curl -s -c /tmp/yantai.jar -X POST http://<SERVER_IP>:8080/api/login \
   -H 'Content-Type: application/json' -d "{\"password\":\"$PW\"}"
 # 书架有书、能取到第一章正文、能搜到结果
-curl -s -b /tmp/yantai.jar http://8.140.51.86:8080/api/books | head -c 400
-curl -s -b /tmp/yantai.jar "http://8.140.51.86:8080/api/books/$(python3 -c 'import urllib.parse;print(urllib.parse.quote("md:一梦千醒"))')/chapters/0" | head -c 300
-curl -s -b /tmp/yantai.jar "http://8.140.51.86:8080/api/search?q=%E5%B0%8F%E5%B9%B4%E5%A4%9C" | head -c 300
+curl -s -b /tmp/yantai.jar http://<SERVER_IP>:8080/api/books | head -c 400
+curl -s -b /tmp/yantai.jar "http://<SERVER_IP>:8080/api/books/$(python3 -c 'import urllib.parse;print(urllib.parse.quote("md:一梦千醒"))')/chapters/0" | head -c 300
+curl -s -b /tmp/yantai.jar "http://<SERVER_IP>:8080/api/search?q=%E5%B0%8F%E5%B9%B4%E5%A4%9C" | head -c 300
 ```
 
 Expected: 三个请求依次返回书架 JSON、第一章内容、搜索命中。
 
 - [ ] **Step 6: 交付**
 
-向用户报告：站点地址 `http://8.140.51.86:8080`、登录密码、`./sync.sh` 用法、PDF 上传方式、（如未放行）安全组操作指引。请用户在手机和电脑浏览器各自登录读一章，确认进度互通。
+向用户报告：站点地址 `http://<SERVER_IP>:8080`、登录密码、`./sync.sh` 用法、PDF 上传方式、（如未放行）安全组操作指引。请用户在手机和电脑浏览器各自登录读一章，确认进度互通。
 
 ---
 

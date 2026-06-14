@@ -4,7 +4,7 @@
 set -euo pipefail
 
 NOVELS_DIR="${NOVELS_DIR:-$HOME/Projects/novels}"
-REMOTE="${REMOTE:-root@8.140.51.86}"
+REMOTE="${REMOTE:-root@<SERVER_IP>}"
 REMOTE_DIR="${REMOTE_DIR:-/opt/novel-reading/library/markdown}"
 
 synced=0

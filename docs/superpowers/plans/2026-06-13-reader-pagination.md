@@ -844,14 +844,14 @@ git commit -m "feat: 阅读页分页翻页引擎与模式分流（翻页/滚动�
 ```bash
 cd /Users/handora/Projects/novel_reading
 /usr/bin/rsync -az --exclude node_modules --exclude .git --exclude web/dist --exclude data --exclude .superpowers --exclude .claude --exclude docs \
-  ./ root@8.140.51.86:/opt/novel-reading/app/
-ssh root@8.140.51.86 'cd /opt/novel-reading/app && npm run build && systemctl restart yantai && sleep 2 && curl -s localhost:8080/api/health'
+  ./ root@<SERVER_IP>:/opt/novel-reading/app/
+ssh root@<SERVER_IP> 'cd /opt/novel-reading/app && npm run build && systemctl restart yantai && sleep 2 && curl -s localhost:8080/api/health'
 ```
 Expected: `{"ok":true}`
 
 - [ ] **Step 2: 真机验证清单**
 
-http://8.140.51.86:8080（手机 + 电脑各一遍）：
+http://<SERVER_IP>:8080（手机 + 电脑各一遍）：
 1. 默认进入翻页模式，正文按页显示，底部「X / Y 页 · 本章 N 分 · 全书约 M 分」。
 2. 手机横滑翻页跟手，松手按距离/速度翻页或回弹；点左 1/4 上一页、右 1/4 下一页、中间唤工具栏。
 3. 电脑方向键 ←/→、空格、PageUp/Down 翻页。

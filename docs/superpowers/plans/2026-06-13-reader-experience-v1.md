@@ -832,20 +832,20 @@ git commit -m "feat: 阅读页设置面板重建、剩余时间、进度条、�
 ```bash
 cd /Users/handora/Projects/novel_reading
 rsync -az --exclude node_modules --exclude .git --exclude web/dist --exclude data --exclude .superpowers --exclude .claude --exclude docs \
-  ./ root@8.140.51.86:/opt/novel-reading/app/
+  ./ root@<SERVER_IP>:/opt/novel-reading/app/
 ```
 
 - [ ] **Step 2: 服务器重建前端并重启**
 
 ```bash
-ssh root@8.140.51.86 'cd /opt/novel-reading/app && npm run build && systemctl restart yantai && sleep 2 && curl -s localhost:8080/api/health'
+ssh root@<SERVER_IP> 'cd /opt/novel-reading/app && npm run build && systemctl restart yantai && sleep 2 && curl -s localhost:8080/api/health'
 ```
 
 Expected: `{"ok":true}`
 
 - [ ] **Step 3: 真机验证清单**
 
-打开 http://8.140.51.86:8080（手机 + 电脑各一遍），逐项确认：
+打开 http://<SERVER_IP>:8080（手机 + 电脑各一遍），逐项确认：
 1. 同一段正文，桌面字号明显比手机大、行宽更窄居中（分设备生效）。
 2. 设置面板：字号档位、行距、字间距、段落（缩进/段距）、字体，调完即时生效、刷新保持。
 3. 5 套主题切换正常；「跟随系统」随系统明暗切换；夜间暖色 关/弱/强 有可见差异。
